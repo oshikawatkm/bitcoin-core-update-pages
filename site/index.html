@@ -76,6 +76,7 @@ button{font:inherit;color:inherit}
 .mchip:hover{border-color:var(--ink)}
 .mchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mchip.tagonly{text-decoration:line-through;color:var(--mute)}
+.mchip.empty,.tick.empty{opacity:.38;cursor:not-allowed;border-style:dotted}.mchip.empty:hover{border-color:var(--rule)}.tick.empty:hover{color:var(--mute);border-bottom-color:var(--rule)}
 .mchip:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .d-new{background:var(--newedge)}.d-plan{background:var(--plan)}
@@ -200,6 +201,7 @@ button{font:inherit;color:inherit}
 .me .bub{background:var(--new);color:var(--newink);border-color:transparent;border-radius:14px 4px 14px 14px}
 .sysm{align-self:center;margin:2px 0;font-size:12px;color:var(--mute);background:var(--chip);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
 .dnote{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.dtag{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--mute);vertical-align:1px}
 .detail{border-top:2px solid var(--ink);padding-top:12px;align-self:start}
 .detail dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
 .detail dt{color:var(--mute)}
@@ -273,7 +275,7 @@ const T={
  pNew:["新しい箱「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
  pNote:["「マージ済み」は master に入った変更、「予定」はリリースノートで告知済み、「開発中」は審査中のPR、「議論中」は方針未定。33.0 に入るかは確定していません。","“Merged” is on master, “Planned” was announced in release notes, “In review” is an open PR, “Discussion” has no decision yet. None of these is confirmed for 33.0."],
  wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
- dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["やり取り（{n}件）","Thread ({n} messages)"],author:["作成者","author"],ghProf:["{u} の GitHub プロフィールを開く","Open {u}'s GitHub profile"],discNote:["発言は原文ではなく、要点をまとめたものです。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["やり取り（{n}件）","Thread ({n} messages)"],author:["作成者","author"],starter:["スレッド主","started it"],discSrc2:["元のスレッドを読む","Read the original thread"],emptyT:["この版には記録している変更がないため選べません","No recorded changes in this release, so it can't be selected"],ghProf:["{u} の GitHub プロフィールを開く","Open {u}'s GitHub profile"],discNote:["発言は原文ではなく、要点をまとめたものです。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
  tbd:["未定（33.0 以降）","TBD (33.0 or later)"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
  sched:["機能凍結 2027-02-14・rc1 2027-03-08・リリース目標 2027-04-08（Issue #36695。本文の「2026年10月目標」は日付と食い違い）","Feature freeze 2027-02-14 · rc1 2027-03-08 · target release 2027-04-08 (issue #36695; its text says “early October 2026”, which contradicts the dates)"],
  langBtn:["English","日本語"]
@@ -570,12 +572,16 @@ m:[["mzumsande","2023-09-12","既定の最大接続数を125から200に上げ�
 ["achow101","2026-07-24","ACK。","ACK."],
 ["","2026-07-24","achow101 がマージ","Merged by achow101",1]]}];
 const hue=u=>{let h=0;for(const ch of u)h=(h*31+ch.charCodeAt(0))%360;return h};
-const discHTML=c=>{const ds_=DISC.filter(d=>d.c===c.id);if(!ds_.length)return"";
- return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${ds_.map(d=>{const u=`https://github.com/bitcoin/bitcoin/pull/${d.pr}`;
- return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(d.v)}</span> <a href="${u}" target="_blank" rel="noopener">#${d.pr}</a> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p>
- <details open><summary>${esc(t("discOpen",{n:d.m.filter(x=>!x[4]).length}))}</summary><div class="chat">${d.m.map(x=>{
+const dIds=d=>[].concat(d.c),dVs=d=>[].concat(d.v);
+const hasDisc=(id,ver)=>DISC.some(d=>dIds(d).includes(id)&&dVs(d).includes(ver));
+const discHTML=c=>{const ds_=DISC.filter(d=>dIds(d).includes(c.id)).sort((x,y)=>cmp(dVs(x)[0],dVs(y)[0]));if(!ds_.length)return"";
+ const cv=V[cur]&&V[cur].v;
+ return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${ds_.map(d=>{const gh=!d.url,u=d.url||`https://github.com/bitcoin/bitcoin/pull/${d.pr}`,lab=d.pr?`#${d.pr}`:d.lab;
+ const op=ds_.length===1||dVs(d).includes(cv);
+ return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(dVs(d).join(" / v"))}</span> <a href="${esc(u)}" target="_blank" rel="noopener">${esc(lab)}</a> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p>
+ <details${op?" open":""}><summary>${esc(t("discOpen",{n:d.m.filter(x=>!x[4]).length}))}</summary><div class="chat">${d.m.map(x=>{
   if(x[4])return`<p class="sysm"><span class="mono">${esc(x[1])}</span> ${esc(pick(x[2],x[3]))}</p>`;
-  const me=x[0]===d.a,pu=d.web===undefined?`https://github.com/${encodeURIComponent(x[0])}`:null,av=`<span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span>`;return`<div class="msg${me?" me":""}">${pu?`<a class="avl" href="${pu}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${av}</a>`:av}<div class="mb"><p class="mh">${pu?`<a class="un" href="${pu}" target="_blank" rel="noopener" title="${esc(t("ghProf",{u:x[0]}))}">${esc(x[0])}</a>`:`<b>${esc(x[0])}</b>`}${me?` <span class="auth">${esc(t("author"))}</span>`:""} <span class="mono">${esc(x[1])}</span></p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`}).join("")}</div></details><p class="dnote">${esc(t("discNote"))} <a href="${u}" target="_blank" rel="noopener">${esc(t("discSrc"))}</a></p></div>`}).join("")}</div>`};
+  const me=x[0]===d.a,pu=gh?`https://github.com/${encodeURIComponent(x[0])}`:null,av=`<span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span>`;return`<div class="msg${me?" me":""}">${pu?`<a class="avl" href="${pu}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${av}</a>`:av}<div class="mb"><p class="mh">${pu?`<a class="un" href="${pu}" target="_blank" rel="noopener" title="${esc(t("ghProf",{u:x[0]}))}">${esc(x[0])}</a>`:`<b>${esc(x[0])}</b>`}${me?` <span class="auth">${esc(t(d.url?"starter":"author"))}</span>`:""} <span class="mono">${esc(x[1])}</span></p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`}).join("")}</div></details><p class="dnote">${esc(t("discNote"))} <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t(d.url?"discSrc2":"discSrc"))}</a></p></div>`}).join("")}</div>`};
 
 const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
 
@@ -592,16 +598,19 @@ let cur=0,sel=null;
 const $=id=>document.getElementById(id);
 const dia=$("dia"),ticks=$("ticks"),baseSel=$("base"),lock=$("lock");
 const tickOf=s=>ticks.querySelector(`[data-s="${s}"]`);
-const first=s=>{const l=V.map((o,i)=>i).filter(i=>V[i].s===s);return l.find(i=>!V[i].tag)??l[0]};
+const hasC=i=>{if(i<1||V[i].plan)return true;const a=V[i-1].v,b=V[i].v,r=v=>inR(v,a,b);return C.some(c=>!c.st&&(r(c.a)||(c.r&&r(c.r))))||EV.some(e=>r(e.v))||DISC.some(d=>dVs(d).some(r))};
+const EMP=V.map((o,i)=>!hasC(i));
+const serEmpty=s=>V.every((o,i)=>o.s!==s||EMP[i]);
+const first=s=>{const l=V.map((o,i)=>i).filter(i=>V[i].s===s);return l.find(i=>!V[i].tag&&!EMP[i])??l.find(i=>!EMP[i])??l[0]};
 const mark=i=>{if(i<1||V[i].plan)return V[i]?.plan?"plan":"";const a=V[i-1].v,b=V[i].v;const ev=EV.filter(e=>inR(e.v,a,b));if(ev.some(e=>e.k==="sec"))return"sec";if(ev.length)return"fix";if(C.some(c=>inR(c.a,a,b)||(c.r&&inR(c.r,a,b))))return"new";return""};
-ticks.innerHTML=SER.map(s=>`<button class="tick mono${s==="33"?" plan":""}" role="tab" data-s="${s}">${s}${s==="33"?'<span class="tp"></span>':""}</button>`).reverse().join("");
+ticks.innerHTML=SER.map(s=>`<button class="tick mono${s==="33"?" plan":""}${serEmpty(s)?" empty":""}" role="tab" data-s="${s}"${serEmpty(s)?" disabled":""}>${s}${s==="33"?'<span class="tp"></span>':""}</button>`).reverse().join("");
 baseSel.innerHTML=V.map((o,i)=>o.plan?"":`<option value="${i}">v${o.v}</option>`).join("");
 
 function statics(){
   document.documentElement.lang=lang;document.title=t("doc");
   document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t)});
   document.querySelectorAll("[data-ta]").forEach(el=>{for(const pr of el.dataset.ta.split(";")){const [a,k]=pr.split(":");el.setAttribute(a,t(k))}});
-  ticks.querySelectorAll(".tick").forEach(b=>{b.title=b.dataset.s==="33"?t("yearPlan"):t("tickYr",{y:YR[b.dataset.s]})});
+  ticks.querySelectorAll(".tick").forEach(b=>{b.title=b.dataset.s==="33"?t("yearPlan"):serEmpty(b.dataset.s)?t("emptyT"):t("tickYr",{y:YR[b.dataset.s]})});
   ticks.querySelectorAll(".tp").forEach(x=>{x.textContent=t("sufPlan")});
   const lb=$("langbtn");lb.textContent=t("langBtn");lb.lang=lang==="ja"?"en":"ja";
 }
@@ -633,9 +642,9 @@ function draw(){
   const s0=V[cur].s,si=SER.indexOf(s0);
   ticks.querySelectorAll(".tick").forEach(tk=>{const on=tk.dataset.s===s0;tk.classList.toggle("on",on);tk.classList.toggle("base",lock.checked&&bi>=0&&V[bi].s===tk.dataset.s&&!on);tk.setAttribute("aria-selected",on)});
   $("mlabel").textContent=P?t("minor"):t("minorOf",{s:s0});
-  $("minors").innerHTML=V.map((o,i)=>o.s!==s0?"":`<button class="mchip mono${i===cur?" on":""}${o.tag?" tagonly":""}${o.plan?" plan":""}" data-i="${i}" title="${esc(o.plan?t("tPlan"):o.tag?t("tagOnly"):o.nogit?t("noGit"):"")}">${o.v}${o.plan?esc(t("sufPlan")):""}${(k=>k?`<span class="dot d-${k}"></span>`:"")(mark(i))}</button>`).join("");
+  $("minors").innerHTML=V.map((o,i)=>o.s!==s0?"":`<button class="mchip mono${i===cur?" on":""}${o.tag?" tagonly":""}${o.plan?" plan":""}${EMP[i]&&i!==cur?" empty":""}" data-i="${i}"${EMP[i]&&i!==cur?" disabled":""} title="${esc(o.plan?t("tPlan"):EMP[i]?(o.tag?t("tagOnly")+" / ":"")+t("emptyT"):o.tag?t("tagOnly"):o.nogit?t("noGit"):"")}">${o.v}${o.plan?esc(t("sufPlan")):""}${(k=>k?`<span class="dot d-${k}"></span>`:"")(mark(i))}</button>`).join("");
   document.body.classList.toggle("planmode",P);
-  $("prev").disabled=si===SER.length-1;$("next").disabled=si===0;$("latest").hidden=cur===L;
+  $("prev").disabled=!SER.slice(si+1).some(x=>!serEmpty(x));$("next").disabled=!SER.slice(0,si).some(x=>!serEmpty(x));$("latest").hidden=cur===L;
   $("year").textContent=P?t("yearPlan"):t("yearMaj",{s:s0,y:YR[s0]});
   const on=tickOf(s0);if(on)ticks.scrollLeft=on.offsetLeft-ticks.offsetLeft-(ticks.clientWidth-on.offsetWidth)/2;
   if(P)plog();else log(lo,hi,bi,v);
@@ -654,14 +663,15 @@ function log(lo,hi,bi,v){
   const add=C.filter(c=>inR(c.a,lo,hi)),gone=C.filter(c=>c.r&&inR(c.r,lo,hi)),ev=EV.filter(e=>inR(e.v,lo,hi));
   const cn=id=>nm(C.find(c=>c.id===id));
   $("logh").textContent=bi<0?t("init",{v}):t("chg",{lo,hi});
-  const row=(k,lab,tx,ver,d,id)=>`<li class="pick${id===sel?" on":""}" data-id="${id}" tabindex="0" role="button"><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">v${esc(ver)}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></li>`;
+  const row=(k,lab,tx,ver,d,id,tv=ver)=>`<li class="pick${id===sel?" on":""}" data-id="${id}" tabindex="0" role="button"><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${tv&&hasDisc(id,tv)?` <span class="dtag">${esc(t("dDisc"))}</span>`:""}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">v${esc(ver)}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></li>`;
   let h="";
-  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c),c.id)).join("")}</ul>`;
+  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c),c.id,v)).join("")}</ul>`;
   else{
     h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
     h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
-    const dl=DISC.filter(d=>!d.ev&&inR(d.v,lo,hi));
-    h+=dl.length?`<ul>${dl.map(d=>row("chg",t("rChg"),esc(cn(d.c))+esc(lang==="ja"?"：":": ")+esc(pick(d.t[0],d.t[1])),d.v,`#${d.pr} · `+t("dDisc"),d.c)).join("")}</ul>`:"";
+    const covered=(d,v0)=>d.ev||dIds(d).some(id=>{const c=C.find(x=>x.id===id);return c&&(c.a===v0||c.r===v0)});
+    const dl=[];DISC.forEach(d=>dVs(d).forEach(v0=>{if(inR(v0,lo,hi)&&!covered(d,v0))dl.push([d,v0])}));
+    h+=dl.length?`<ul>${dl.map(([d,v0])=>row("chg",t("rChg"),esc(cn(dIds(d)[0]))+esc(lang==="ja"?"：":": ")+esc(pick(d.t[0],d.t[1])),v0,d.pr?`#${d.pr}`:d.lab,dIds(d)[0])).join("")}</ul>`:"";
     h+=ev.length?`<ul>${ev.map(e=>row(e.k,e.k==="sec"?t("rSec"):t("rFix"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e),e.c)).join("")}</ul>`:"";
     if(!h)h=`<p class="empty">${esc(V[cur].tag?t("emTag"):t("emNone"))}</p>`;
   }
@@ -678,7 +688,8 @@ function detail(id){
   <dt>${esc(t("dFix"))}</dt><dd>${ev.length?ev.map(e=>`<span class="mono">v${esc(e.v)}</span> ${esc(et(e))}${evd(e)?`<br><span class="ld">${esc(evd(e))}</span>`:""}`).join("<br>"):esc(t("noFix"))}</dd>${pc.length?`<dt>${esc(t("dPlan"))}</dt><dd>${pc.map(q=>esc(stl(q.st))+esc(lang==="ja"?"：":": ")+esc(pick(q.tj,q.te))).join("<br>")}</dd>`:""}</dl>`;
 }
 function go(i){cur=Math.max(0,Math.min(V.length-1,i));draw()}
-const goS=d=>{const si=SER.indexOf(V[cur].s)+d;if(si>=0&&si<SER.length)go(first(SER[si]))};
+const goS=d=>{let si=SER.indexOf(V[cur].s)+d;while(si>=0&&si<SER.length&&serEmpty(SER[si]))si+=d;if(si>=0&&si<SER.length)go(first(SER[si]))};
+const goM=d=>{let i=cur+d;while(V[i]&&V[i].s===V[cur].s&&EMP[i])i+=d;if(V[i]&&V[i].s===V[cur].s)go(i)};
 ticks.addEventListener("click",e=>{const tk=e.target.closest(".tick");if(tk)go(first(tk.dataset.s))});
 $("minors").addEventListener("click",e=>{const tk=e.target.closest(".mchip");if(tk)go(+tk.dataset.i)});
 $("prev").onclick=()=>goS(1);$("next").onclick=()=>goS(-1);$("latest").onclick=()=>go(L);
@@ -690,7 +701,7 @@ const pickRow=li=>{sel=li.dataset.id;draw();const d=$("detail");if(matchMedia("(
 $("log").addEventListener("click",e=>{if(e.target.closest("a"))return;const li=e.target.closest("li.pick");if(li)pickRow(li)});
 $("log").addEventListener("keydown",e=>{const li=e.target.closest("li.pick");if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickRow(li)}});
 dia.addEventListener("keydown",e=>{const g=e.target.closest(".chip");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();sel=g.dataset.id;draw();const n=dia.querySelector(`[data-id="${sel}"]`);if(n)n.focus()}});
-document.addEventListener("keydown",e=>{if(e.target.closest("select,input"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"&&V[cur+1]?.s===V[cur].s){e.preventDefault();go(cur+1)}if(e.key==="ArrowDown"&&V[cur-1]?.s===V[cur].s){e.preventDefault();go(cur-1)}});
+document.addEventListener("keydown",e=>{if(e.target.closest("select,input"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"){e.preventDefault();goM(1)}if(e.key==="ArrowDown"){e.preventDefault();goM(-1)}});
 const fromHash=()=>{const h=location.hash.replace(/^#v/,"").replace(/-/g,".");const i=V.findIndex(o=>o.v===h&&!o.plan);if(i>=0){cur=i;return true}return false};
 window.addEventListener("hashchange",()=>{if(fromHash())draw()});
 if(!fromHash())cur=L;
