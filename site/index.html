@@ -193,7 +193,7 @@ button{font:inherit;color:inherit}
 .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 12px/1 "IBM Plex Mono",monospace;text-transform:uppercase}
 .mb{max-width:82%;min-width:0}
 .mh{margin:0 4px 2px;font-size:12px;color:var(--mute)}
-.mh b{color:var(--ink);font-weight:600}
+.mh b,.mh .un{color:var(--ink);font-weight:600}.mh .un{text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:2px}.mh .un:hover{text-decoration-color:currentColor}.avl{display:block;flex:none;border-radius:50%}.avl:hover .av{filter:brightness(1.15)}
 .me .mh{text-align:right}
 .auth{font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:0 4px}
 .bub{margin:0;background:var(--chip);border:1px solid var(--rule);border-radius:4px 14px 14px 14px;padding:7px 11px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
@@ -273,7 +273,7 @@ const T={
  pNew:["新しい箱「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
  pNote:["「マージ済み」は master に入った変更、「予定」はリリースノートで告知済み、「開発中」は審査中のPR、「議論中」は方針未定。33.0 に入るかは確定していません。","“Merged” is on master, “Planned” was announced in release notes, “In review” is an open PR, “Discussion” has no decision yet. None of these is confirmed for 33.0."],
  wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
- dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["やり取り（{n}件）","Thread ({n} messages)"],author:["作成者","author"],discNote:["発言は原文ではなく、要点をまとめたものです。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["やり取り（{n}件）","Thread ({n} messages)"],author:["作成者","author"],ghProf:["{u} の GitHub プロフィールを開く","Open {u}'s GitHub profile"],discNote:["発言は原文ではなく、要点をまとめたものです。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
  tbd:["未定（33.0 以降）","TBD (33.0 or later)"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
  sched:["機能凍結 2027-02-14・rc1 2027-03-08・リリース目標 2027-04-08（Issue #36695。本文の「2026年10月目標」は日付と食い違い）","Feature freeze 2027-02-14 · rc1 2027-03-08 · target release 2027-04-08 (issue #36695; its text says “early October 2026”, which contradicts the dates)"],
  langBtn:["English","日本語"]
@@ -575,7 +575,7 @@ const discHTML=c=>{const ds_=DISC.filter(d=>d.c===c.id);if(!ds_.length)return"";
  return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(d.v)}</span> <a href="${u}" target="_blank" rel="noopener">#${d.pr}</a> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p>
  <details open><summary>${esc(t("discOpen",{n:d.m.filter(x=>!x[4]).length}))}</summary><div class="chat">${d.m.map(x=>{
   if(x[4])return`<p class="sysm"><span class="mono">${esc(x[1])}</span> ${esc(pick(x[2],x[3]))}</p>`;
-  const me=x[0]===d.a;return`<div class="msg${me?" me":""}"><span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span><div class="mb"><p class="mh"><b>${esc(x[0])}</b>${me?` <span class="auth">${esc(t("author"))}</span>`:""} <span class="mono">${esc(x[1])}</span></p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`}).join("")}</div></details><p class="dnote">${esc(t("discNote"))} <a href="${u}" target="_blank" rel="noopener">${esc(t("discSrc"))}</a></p></div>`}).join("")}</div>`};
+  const me=x[0]===d.a,pu=d.web===undefined?`https://github.com/${encodeURIComponent(x[0])}`:null,av=`<span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span>`;return`<div class="msg${me?" me":""}">${pu?`<a class="avl" href="${pu}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${av}</a>`:av}<div class="mb"><p class="mh">${pu?`<a class="un" href="${pu}" target="_blank" rel="noopener" title="${esc(t("ghProf",{u:x[0]}))}">${esc(x[0])}</a>`:`<b>${esc(x[0])}</b>`}${me?` <span class="auth">${esc(t("author"))}</span>`:""} <span class="mono">${esc(x[1])}</span></p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`}).join("")}</div></details><p class="dnote">${esc(t("discNote"))} <a href="${u}" target="_blank" rel="noopener">${esc(t("discSrc"))}</a></p></div>`}).join("")}</div>`};
 
 const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
 
