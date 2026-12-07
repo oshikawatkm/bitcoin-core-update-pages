@@ -155,6 +155,10 @@ button{font:inherit;color:inherit}
 .log .k-new{color:var(--newink)}.log .k-gone{color:var(--mute)}.log .k-fix{color:#b86200}.log .k-sec{color:var(--sec)}
 .log .empty{color:var(--mute);font-size:15px}
 .lt{display:block}
+.log li.pick{cursor:pointer;margin-inline:-8px;padding-inline:8px;border-radius:6px}
+.log li.pick:hover{background:var(--panel)}
+.log li.pick.on{background:var(--panel);box-shadow:inset 3px 0 0 var(--ink);border-radius:0 6px 6px 0}
+.log li.pick:focus-visible{outline:2px solid var(--newedge);outline-offset:-2px}
 .ld{display:block;color:var(--mute);font-size:14px;line-height:1.55;margin-top:2px}
 .what{font-size:15px;margin:6px 0 0;max-width:60ch}
 .detail{border-top:2px solid var(--ink);padding-top:12px;align-self:start}
@@ -463,22 +467,22 @@ function draw(){
 function plog(){
   const cls={"マージ済み":"p-done","予定":"p-sch","開発中":"p-dev","議論中":"p-disc"};
   const pre=id=>id?nm(C.find(c=>c.id===id))+(lang==="ja"?"：":": "):"";
-  const rows=[...C.filter(c=>c.st).map(c=>({st:c.st,t:t("pNew",{n:nm(c),t:ds(c)+" "+nt(c)}),src:c.src})),...PCH.map(q=>({st:q.st,t:pre(q.c)+pick(q.tj,q.te),src:q.src}))];
+  const rows=[...C.filter(c=>c.st).map(c=>({id:c.id,st:c.st,t:t("pNew",{n:nm(c),t:ds(c)+" "+nt(c)}),src:c.src})),...PCH.map(q=>({id:q.c,st:q.st,t:pre(q.c)+pick(q.tj,q.te),src:q.src}))];
   const ord=["マージ済み","予定","開発中","議論中"];rows.sort((a,b)=>ord.indexOf(a.st)-ord.indexOf(b.st));
   $("logh").textContent=t("pH");
-  $("log").innerHTML=`<p class="sched">${esc(t("sched"))}</p><ul>${rows.map(r=>`<li class="prow"><b class="pst ${cls[r.st]}">${esc(stl(r.st))}</b><span>${esc(r.t)} <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(t("src"))}</a></span></li>`).join("")}</ul><p class="note">${esc(t("pNote"))}</p>`;
+  $("log").innerHTML=`<p class="sched">${esc(t("sched"))}</p><ul>${rows.map(r=>`<li class="prow${r.id?" pick":""}${r.id&&r.id===sel?" on":""}"${r.id?` data-id="${r.id}" tabindex="0" role="button"`:""}><b class="pst ${cls[r.st]}">${esc(stl(r.st))}</b><span>${esc(r.t)} <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(t("src"))}</a></span></li>`).join("")}</ul><p class="note">${esc(t("pNote"))}</p>`;
 }
 function log(lo,hi,bi,v){
   const add=C.filter(c=>inR(c.a,lo,hi)),gone=C.filter(c=>c.r&&inR(c.r,lo,hi)),ev=EV.filter(e=>inR(e.v,lo,hi));
   const cn=id=>nm(C.find(c=>c.id===id));
   $("logh").textContent=bi<0?t("init",{v}):t("chg",{lo,hi});
-  const row=(k,lab,tx,ver,d)=>`<li><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">v${esc(ver)}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span></li>`;
+  const row=(k,lab,tx,ver,d,id)=>`<li class="pick${id===sel?" on":""}" data-id="${id}" tabindex="0" role="button"><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">v${esc(ver)}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span></li>`;
   let h="";
-  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c))).join("")}</ul>`;
+  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c),c.id)).join("")}</ul>`;
   else{
-    h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""))).join("")}</ul>`:"";
-    h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c)+(nt(c)?" "+nt(c):""))).join("")}</ul>`:"";
-    h+=ev.length?`<ul>${ev.map(e=>row(e.k,e.k==="sec"?t("rSec"):t("rFix"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e))).join("")}</ul>`:"";
+    h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
+    h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
+    h+=ev.length?`<ul>${ev.map(e=>row(e.k,e.k==="sec"?t("rSec"):t("rFix"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e),e.c)).join("")}</ul>`:"";
     if(!h)h=`<p class="empty">${esc(V[cur].tag?t("emTag"):t("emNone"))}</p>`;
   }
   $("log").innerHTML=h;
@@ -502,6 +506,9 @@ $("langbtn").onclick=()=>{lang=lang==="ja"?"en":"ja";try{localStorage.setItem("c
 lock.onchange=()=>{baseSel.disabled=!lock.checked;if(lock.checked)baseSel.value=Math.max(0,cur-1);draw()};
 baseSel.onchange=draw;
 dia.addEventListener("click",e=>{const g=e.target.closest(".chip");if(g){sel=g.dataset.id;draw()}});
+const pickRow=li=>{sel=li.dataset.id;draw();const d=$("detail");if(d.getBoundingClientRect().top<0||d.getBoundingClientRect().top>innerHeight)d.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});const n=$("log").querySelector(`li[data-id="${sel}"]`);if(n)n.focus({preventScroll:true})};
+$("log").addEventListener("click",e=>{if(e.target.closest("a"))return;const li=e.target.closest("li.pick");if(li)pickRow(li)});
+$("log").addEventListener("keydown",e=>{const li=e.target.closest("li.pick");if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickRow(li)}});
 dia.addEventListener("keydown",e=>{const g=e.target.closest(".chip");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();sel=g.dataset.id;draw();const n=dia.querySelector(`[data-id="${sel}"]`);if(n)n.focus()}});
 document.addEventListener("keydown",e=>{if(e.target.closest("select,input"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"&&V[cur+1]?.s===V[cur].s){e.preventDefault();go(cur+1)}if(e.key==="ArrowDown"&&V[cur-1]?.s===V[cur].s){e.preventDefault();go(cur-1)}});
 const fromHash=()=>{const h=location.hash.replace(/^#v/,"").replace(/-/g,".");const i=V.findIndex(o=>o.v===h&&!o.plan);if(i>=0){cur=i;return true}return false};
