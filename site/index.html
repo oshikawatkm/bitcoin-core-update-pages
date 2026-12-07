@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Core 構成図の変遷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical diagram for a developer, dense and exact
+   IDEA an engineering blueprint revised at every release, each revision stamped
+   PICTURE the node architecture drawn at fixed coordinates; boxes appear, die, get framed
+   COLOUR white / near-black ink; Bitcoin orange #f7931a = bug fix frame, blue = new, red = security
+   TYPE IBM Plex Sans JP + IBM Plex Mono for version numbers
+   LAYOUT title + big version readout, release rail, diagram full width, change log + detail below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#15171a,#e8eaed);--mute:light-dark(#5d636b,#9aa1a9);--rule:light-dark(#d9dce0,#2b3036);--panel:light-dark(#f5f6f7,#171a1d);--chip:light-dark(#ffffff,#1b1f23);--new:light-dark(#dbeafe,#14325a);--newink:light-dark(#0b3d91,#bcd6ff);--newedge:light-dark(#3b82f6,#5b9dff);--fix:#f7931a;--sec:light-dark(#d1242f,#ff6b6b);--ghost:light-dark(#9aa1a9,#5d636b);--plan:light-dark(#0f766e,#5eead4);--planbg:light-dark(#e3f3f0,#0d2b28);--planink:light-dark(#115e59,#99f6e4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-top:28px;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.head h1{font-size:clamp(26px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance}
+.head p{margin:8px 0 0;color:var(--mute);font-size:15px;max-width:60ch}
+.read{text-align:right}
+.langbtn{min-height:36px;padding:0 12px;margin-bottom:10px;border:1px solid var(--rule);border-radius:6px;background:var(--chip);cursor:pointer;font-size:14px;color:var(--ink)}
+.langbtn:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
+.read .v{font-size:clamp(40px,6vw,64px);line-height:1;font-weight:500;letter-spacing:-.03em;white-space:nowrap}
+.read .meta{color:var(--mute);font-size:14px;white-space:nowrap}
+.read .tag{display:inline-block;margin-top:4px;font-size:13px;padding:1px 8px;border:1px dashed var(--ghost);border-radius:4px;color:var(--mute)}
+@media(max-width:600px){.head{grid-template-columns:1fr}.read{text-align:left}}
+</style>
+<header class="wrap head">
+  <div>
+    <h1 data-t="h1">Bitcoin Core の構成の変遷</h1>
+    <p data-t="lead">32.1 から v0.1.0 まで、各版のノード構成を同じ配置で描いています。版を切り替えると、追加・削除・修正された部分が色と枠で分かります。</p>
+  </div>
+  <div class="read" aria-live="polite">
+    <button class="langbtn" id="langbtn" lang="en">English</button>
+    <div class="v mono" id="ver">v0.1.0</div>
+    <div class="meta"><span id="year"></span> ・ <span id="cnt"></span></div>
+    <div id="tagnote"></div>
+  </div>
+</header>
+
+<style>
+.rail{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:6px}
+.rail .nav{flex:none;width:44px;height:44px;border:1px solid var(--rule);background:var(--chip);border-radius:8px;cursor:pointer;font-size:18px}
+.rail .nav:focus-visible,.tick:focus-visible,.chip-hit:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
+.ticks{flex:1;display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 10px;scrollbar-width:thin}
+.tick{flex:none;scroll-snap-align:center;border:0;background:none;cursor:pointer;padding:6px 6px 4px;border-bottom:3px solid var(--rule);font-size:13px;color:var(--mute);white-space:nowrap;min-height:44px}
+.tick.minor{font-size:11px;padding-inline:4px}
+.tick.tagonly{text-decoration:line-through;opacity:.6}
+.tick.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
+.tick.base{border-bottom-color:var(--newedge)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:14px;color:var(--mute);padding-bottom:12px}
+.opts label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.opts select{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--chip);color:var(--ink)}
+.rail .nav:disabled{opacity:.35;cursor:default}
+.rlabel{flex:none;font-size:14px;font-weight:500;white-space:nowrap;width:8.5em}
+.minrow{display:flex;gap:12px;align-items:center;padding:2px 0 10px}
+.minrow .mlabel{width:8.5em;white-space:normal}
+.mlabel{flex:none;font-size:14px;color:var(--ink);white-space:nowrap;font-weight:500}
+.minors{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:999px;background:var(--chip);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mchip.tagonly{text-decoration:line-through;color:var(--mute)}
+.mchip:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.d-new{background:var(--newedge)}.d-plan{background:var(--plan)}
+.tick.plan{color:var(--plan);border-bottom-style:dashed}
+.tick.plan.on{color:var(--planink);border-bottom-color:var(--plan);border-bottom-style:solid}
+.mchip.plan{border-color:var(--plan);color:var(--planink);border-style:dashed}
+.mchip.plan.on{background:var(--plan);color:var(--bg);border-style:solid}
+.read .tag.plan{border-color:var(--plan);color:var(--planink)}.d-fix{background:var(--fix)}.d-sec{background:var(--sec)}
+@media(max-width:600px){.minrow{flex-direction:column;align-items:flex-start}.rlabel{display:none}.minrow .mlabel{width:auto}}
+.dir{font-size:13px;white-space:nowrap}
+.jump{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:var(--chip);cursor:pointer;font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-left:auto}
+.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.key b{font-weight:400}
+.key i{display:inline-block;width:18px;height:12px;border-radius:3px;border:1px solid var(--rule)}
+</style>
+<nav class="wrap" data-ta="aria-label:navRel" aria-label="リリース">
+  <div class="rail">
+    <span class="rlabel" data-t="major">メジャー版</span>
+    <button class="nav" id="prev" data-ta="aria-label:newer;title:newerK">‹</button>
+    <div class="ticks" id="ticks" role="tablist" data-ta="aria-label:major"></div>
+    <button class="nav" id="next" data-ta="aria-label:older;title:olderK">›</button>
+  </div>
+  <div class="minrow"><span class="mlabel" id="mlabel"></span><div class="minors" id="minors" data-ta="aria-label:minor"></div></div>
+  <div class="opts">
+    <span class="dir" data-t="keys">キー操作：← → でメジャー版、↑ ↓ でマイナー版</span>
+    <button class="jump" id="latest" hidden data-t="latest">最新版に戻る</button>
+    <label><input type="checkbox" id="lock"> <span data-t="lock">比較元を固定</span></label>
+    <select id="base" data-ta="aria-label:baseA" disabled></select>
+    <div class="key">
+      <span><i style="background:var(--new);border-color:var(--newedge)"></i><b data-t="kNew">比較元から追加</b></span>
+      <span><i style="border:2px solid var(--fix)"></i><b data-t="kFix">バグ修正</b></span>
+      <span><i style="border:2px solid var(--sec)"></i><b data-t="kSec">セキュリティ修正</b></span>
+      <span><i style="border:1px dashed var(--ghost)"></i><b data-t="kGone">削除</b></span>
+      <span class="pkey"><i style="background:var(--planbg);border:1.5px dashed var(--plan)"></i><b data-t="kPlan">33.0 で追加予定</b></span>
+      <span class="pkey"><i style="border:2px dashed var(--plan)"></i><b data-t="kChg">変更予定</b></span>
+    </div>
+  </div>
+</nav>
+
+<style>
+.figwrap{overflow-x:auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--panel)}
+#dia{display:block;width:100%;min-width:760px;height:auto}
+#dia text{font-family:"IBM Plex Sans JP",system-ui,sans-serif}
+#dia .grp{fill:var(--bg);stroke:var(--rule)}
+#dia .gname{fill:var(--mute);font-size:13px;font-weight:500}
+#dia .chip rect{fill:var(--chip);stroke:var(--rule);stroke-width:1}
+#dia .chip text{fill:var(--ink);font-size:12px}
+#dia .chip.new rect{fill:var(--new);stroke:var(--newedge)}
+#dia .chip.new text{fill:var(--newink)}
+#dia .chip.fix rect{stroke:var(--fix);stroke-width:2.5}
+#dia .chip.sec rect{stroke:var(--sec);stroke-width:2.5}
+#dia .chip.gone rect{fill:none;stroke:var(--ghost);stroke-dasharray:4 3}
+#dia .chip.gone text{fill:var(--ghost);text-decoration:line-through}
+#dia .chip.plan rect{fill:var(--planbg);stroke:var(--plan);stroke-dasharray:5 3;stroke-width:1.5}
+#dia .chip.plan text{fill:var(--planink)}
+#dia .chip.pchg rect{stroke:var(--plan);stroke-width:2.5;stroke-dasharray:7 3}
+#dia .chip.prm rect{stroke:var(--plan);stroke-width:2;stroke-dasharray:1.5 3}
+#dia .chip.prm text{text-decoration:line-through}
+#dia .chip.sel rect{stroke:var(--ink);stroke-width:2}
+#dia .chip{cursor:pointer}
+#dia .edge{fill:none;stroke:var(--mute);stroke-width:1.3}
+#dia .edge.new{stroke:var(--newedge);stroke-width:2}
+#dia .edge.dash{stroke-dasharray:5 4}
+#dia .ext rect{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+#dia .ext text{fill:var(--mute);font-size:12px}
+@media (prefers-reduced-motion:no-preference){#dia .chip.new rect{animation:pop .5s ease-out}}
+@keyframes pop{from{opacity:.2}to{opacity:1}}
+</style>
+<section data-ta="aria-label:diaA" aria-label="構成図">
+  <div class="figwrap"><svg id="dia" viewBox="0 0 1120 650" role="img" aria-labelledby="diat"><title id="diat">選択した版の Bitcoin Core 構成図</title></svg></div>
+</section>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 40px;padding-top:24px;padding-bottom:40px}
+.below h2{font-size:18px;margin:0 0 10px;font-weight:600}
+.log ul{list-style:none;margin:0 0 16px;padding:0}
+.log li{padding:8px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;font-size:15px}
+.log li b{font-weight:500;font-size:13px;white-space:nowrap}
+.log .k-new{color:var(--newink)}.log .k-gone{color:var(--mute)}.log .k-fix{color:#b86200}.log .k-sec{color:var(--sec)}
+.log .empty{color:var(--mute);font-size:15px}
+.lt{display:block}
+.ld{display:block;color:var(--mute);font-size:14px;line-height:1.55;margin-top:2px}
+.what{font-size:15px;margin:6px 0 0;max-width:60ch}
+.detail{border-top:2px solid var(--ink);padding-top:12px;align-self:start}
+.detail dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+.detail dt{color:var(--mute)}
+.detail dd{margin:0;overflow-wrap:anywhere}
+.detail a{color:var(--newink)}
+.warn{font-size:14px;margin:4px 0 0;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin:18px 0 0}
+.sched{font-size:14px;margin:0 0 8px;color:var(--mute)}
+.log li.prow{grid-template-columns:6.5em minmax(0,1fr)}
+.log li a{color:var(--newink);font-size:13px}
+.pst{font-size:13px!important;white-space:nowrap}
+.p-done{color:var(--ink)}.p-sch{color:var(--ink);font-weight:400!important}.p-dev,.p-disc{color:var(--mute);font-weight:400!important}
+.pkey{display:none!important}body.planmode .pkey{display:inline-flex!important}
+@media(max-width:760px){.below{grid-template-columns:1fr}}
+</style>
+<section class="wrap below">
+  <div class="log">
+    <h2 id="logh">この版での変化</h2>
+    <div id="log"></div>
+  </div>
+  <aside class="detail" id="detail" aria-live="polite">
+    <h2 data-t="detH">箱の詳細</h2>
+    <p class="note" style="margin-top:0" data-t="detP">図の箱を選ぶと、導入版・削除版・出典・修正の記録を表示します。</p>
+  </aside>
+</section>
+<footer class="wrap" style="padding-bottom:40px">
+  <p class="note" data-t="foot">版の一覧は bitcoin/bitcoin の Git タグ（rc を除く。0.1.0 と 0.4.1 はタグなし）。各箱の導入版・削除版の出典は箱の詳細に記載。修正の記録は現在6件のみで、マイナー版の修正の大半は未収録です。矢印はデータの流れを整理したもので、公式の図ではありません。年は公開年の目安です。</p>
+</footer>
+
+<script>
+{
+const RAW="0.1.0 0.1.5 0.2.0 0.2.2 0.2.4 0.2.5 0.2.6 0.2.7 0.2.8 0.2.9 0.2.10 0.2.11 0.2.12 0.2.13 0.3.0 0.3.1 0.3.2 0.3.3 0.3.6 0.3.7 0.3.8 0.3.10 0.3.11 0.3.12 0.3.13 0.3.14 0.3.15 0.3.17 0.3.18 0.3.19 0.3.20 0.3.20.2 0.3.21 0.3.22 0.3.23 0.3.24 0.4.0 0.4.1 0.5.0 0.5.1 0.5.2 0.5.3 0.6.0 0.6.1 0.6.2 0.6.2.1 0.6.2.2 0.6.3 0.7.0 0.7.1 0.7.2 0.8.0 0.8.1 0.8.2 0.8.3 0.8.4 0.8.5 0.8.6 0.9.0 0.9.1 0.9.2 0.9.2.1 0.9.3 0.9.4 0.9.5 0.10.0 0.10.1 0.10.2 0.10.3 0.10.4 0.10.5 0.11.0 0.11.1 0.11.2 0.11.3 0.12.0 0.12.1 0.13.0 0.13.1 0.13.2 0.14.0 0.14.1 0.14.2 0.14.3 0.15.0 0.15.0.1 0.15.1 0.15.2 0.16.0 0.16.1 0.16.2 0.16.3 0.17.0 0.17.0.1 0.17.1 0.17.2 0.18.0 0.18.1 0.19.0 0.19.0.1 0.19.1 0.19.2 0.20.0 0.20.1 0.20.2 0.21.0 0.21.1 0.21.2 22.0 22.1 23.0 23.1 23.2 24.0 24.0.1 24.1 24.2 25.0 25.1 25.2 26.0 26.1 26.2 27.0 27.1 27.2 28.0 28.1 28.2 28.3 28.4 29.0 29.1 29.2 29.3 29.4 29.5 30.0 30.1 30.2 30.3 30.4 30.5 31.0 31.1 31.2 31.3 32.0 32.1".split(" ");
+const TAGONLY={"0.19.0":1,"32.0":1},NOGIT={"0.1.0":1,"0.4.1":1};
+const YR={"0.1":2009,"0.2":2009,"0.3":2010,"0.4":2011,"0.5":2011,"0.6":2012,"0.7":2012,"0.8":2013,"0.9":2014,"0.10":2015,"0.11":2015,"0.12":2016,"0.13":2016,"0.14":2017,"0.15":2017,"0.16":2018,"0.17":2018,"0.18":2019,"0.19":2019,"0.20":2020,"0.21":2021,"22":2021,"23":2022,"24":2022,"25":2023,"26":2023,"27":2024,"28":2024,"29":2025,"30":2025,"31":2026,"32":2026,"33":2027};
+const ser=v=>{const p=v.split(".");return p[0]==="0"?"0."+p[1]:p[0]};
+const V=RAW.map(v=>({v,s:ser(v),y:YR[ser(v)],tag:!!TAGONLY[v],nogit:!!NOGIT[v]}));
+V.push({v:"33.0",s:"33",y:2027,plan:true});
+const L=V.length-2;
+const SER=[...new Set(V.map(o=>o.s))];
+
+/* text: [ja, en] */
+const T={
+ h1:["Bitcoin Core の構成の変遷","How Bitcoin Core's architecture evolved"],
+ lead:["32.1 から v0.1.0 まで、各版のノード構成を同じ配置で描いています。版を切り替えると、追加・削除・修正された部分が色と枠で分かります。","Every release from 32.1 back to v0.1.0, drawn on the same layout. Switch releases to see what was added, removed or fixed, by colour and outline."],
+ doc:["Bitcoin Core 構成図の変遷","Bitcoin Core architecture history"],
+ navRel:["リリース","Releases"],major:["メジャー版","Major"],minor:["マイナー版","Minor"],
+ newer:["新しいメジャー版へ","Newer major release"],newerK:["新しいメジャー版へ（←）","Newer major release (←)"],
+ older:["古いメジャー版へ","Older major release"],olderK:["古いメジャー版へ（→）","Older major release (→)"],
+ keys:["キー操作：← → でメジャー版、↑ ↓ でマイナー版","Keys: ← → major, ↑ ↓ minor"],
+ latest:["最新版に戻る","Back to latest"],planOn:["33.0 の予定を表示","Show 33.0 plans"],planOff:["32.1 に戻る","Back to 32.1"],
+ lock:["比較元を固定","Pin comparison base"],baseA:["比較元の版","Comparison base"],
+ kNew:["比較元から追加","Added since base"],kFix:["バグ修正","Bug fix"],kSec:["セキュリティ修正","Security fix"],kGone:["削除","Removed"],kPlan:["33.0 で追加予定","Planned for 33.0"],kChg:["変更予定","Planned change"],
+ diaA:["構成図","Architecture diagram"],
+ detH:["箱の詳細","Component details"],detP:["図の箱を選ぶと、導入版・削除版・出典・修正の記録を表示します。","Select a component to see when it was added or removed, its source and recorded fixes."],
+ foot:["版の一覧は bitcoin/bitcoin の Git タグ（rc を除く。0.1.0 と 0.4.1 はタグなし）。各箱の導入版・削除版の出典は箱の詳細に記載。修正の記録は現在6件のみで、マイナー版の修正の大半は未収録です。矢印はデータの流れを整理したもので、公式の図ではありません。年は公開年の目安です。","Releases are the Git tags of bitcoin/bitcoin, excluding release candidates (0.1.0 and 0.4.1 have no tag). Sources for each component are in its details. Only six fixes are recorded so far; most minor-release fixes are not yet included. Arrows sketch the data flow and are not an official diagram. Years are approximate."],
+ minorOf:["{s}.x のマイナー版","Minor releases of {s}.x"],
+ yearMaj:["メジャー版 {s}（{y}年〜）","Major {s} (from {y})"],yearPlan:["次のメジャー版（2027年4月目標）","Next major (target April 2027)"],
+ cnt:["{n} 機能","{n} components"],cntPlan:["＋予定 {k}"," + {k} planned"],
+ tagPlan:["未リリース・32.1 に重ねて表示","Unreleased, shown over 32.1"],tagOnly:["タグのみ・未リリース","Tagged only, never released"],
+ tPlan:["予定","Planned"],noGit:["git タグなし","No git tag"],sufPlan:["（予定）"," (planned)"],tickYr:["{y}年頃〜","From {y}"],
+ svgT:["v{v} の Bitcoin Core 構成図","Bitcoin Core architecture at v{v}"],edgeT:["{n}：{m}（v{a}〜・設計案）","{n}: {m} (from v{a}, schematic)"],
+ init:["v{v} の初期構成","Initial components of v{v}"],chg:["v{lo} → v{hi} の変化","Changes v{lo} → v{hi}"],
+ rInit:["初期","Initial"],rAdd:["追加","Added"],rGone:["削除","Removed"],rSec:["セキュリティ","Security"],rFix:["バグ修正","Bug fix"],
+ emTag:["この版はタグだけで配布されていません。","This version was tagged but never released."],
+ emNone:["このデータでは、この範囲に箱の増減や修正の記録はありません（マイナー版の修正は未取り込み）。","No components added or removed and no fixes recorded in this range (minor-release fixes are not yet included)."],
+ pH:["33.0 で予定・議論されている変更","Changes planned or under discussion for 33.0"],
+ pNew:["新しい箱「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
+ pNote:["「マージ済み」は master に入った変更、「予定」はリリースノートで告知済み、「開発中」は審査中のPR、「議論中」は方針未定。33.0 に入るかは確定していません。","“Merged” is on master, “Planned” was announced in release notes, “In review” is an open PR, “Discussion” has no decision yet. None of these is confirmed for 33.0."],
+ wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],
+ tbd:["未定（33.0 以降）","TBD (33.0 or later)"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
+ sched:["機能凍結 2027-02-14・rc1 2027-03-08・リリース目標 2027-04-08（Issue #36695。本文の「2026年10月目標」は日付と食い違い）","Feature freeze 2027-02-14 · rc1 2027-03-08 · target release 2027-04-08 (issue #36695; its text says “early October 2026”, which contradicts the dates)"],
+ langBtn:["English","日本語"]
+};
+const ST={"マージ済み":"Merged","予定":"Planned","開発中":"In review","議論中":"Discussion"};
+const CF={"中":"medium","要確認":"needs check","高":"high"};
+let lang="ja";try{lang=localStorage.getItem("cbh-lang")||((navigator.language||"").startsWith("ja")?"ja":"en")}catch(e){lang=(navigator.language||"").startsWith("ja")?"ja":"en"}
+const t=(k,o)=>{let x=T[k][lang==="ja"?0:1];if(o)for(const q in o)x=x.split("{"+q+"}").join(o[q]);return x};
+const pick=(ja,en)=>lang==="ja"?ja:(en??ja);
+const stl=s=>lang==="ja"?s:(ST[s]||s);
+
+const G={
+ if:{n:"インターフェース",ne:"Interfaces",x:40,y:24,w:1040,h:56,row:1,cx:150,cw:120},
+ p2p:{n:"P2P（他ノード）",ne:"P2P (peers)",x:40,y:130,w:220,h:402,cols:1},
+ mp:{n:"mempool・ポリシー",ne:"Mempool & policy",x:300,y:130,w:360,h:132,cols:2},
+ val:{n:"検証・コンセンサス",ne:"Validation & consensus",x:300,y:300,w:360,h:162,cols:2},
+ cs:{n:"チェーン状態・保存",ne:"Chainstate & storage",x:300,y:500,w:360,h:132,cols:2},
+ wal:{n:"ウォレット",ne:"Wallet",x:700,y:130,w:220,h:340,cols:1},
+ min:{n:"マイニング",ne:"Mining",x:700,y:480,w:220,h:132,cols:1}};
+/* id, group, name ja, introduced, removed, confidence, note ja, source, plan status, name en, note en */
+const C=[
+["gui_wx","if","GUI (wxWidgets)","0.1.0","0.5.0","高","0.5.0でQt版に置換。0.4.x系はwx版のまま","https://bitcoin.org/en/release/v0.5.0",null,"GUI (wxWidgets)","Replaced by the Qt GUI in 0.5.0; the 0.4.x line kept wx"],
+["jsonrpc","if","JSON-RPC","0.3.0",null,"高","コマンドライン・JSON-RPC制御とGUIなしデーモン（bitcoind）を追加","https://satoshi.nakamotoinstitute.org/posts/bitcointalk/168/",null,"JSON-RPC","Added command-line and JSON-RPC control and a daemon without GUI (bitcoind)"],
+["gui_qt","if","GUI (Qt)","0.5.0",null,"高","bitcoin-qt。30.0でQt 6へ移行","https://bitcoin.org/en/release/v0.5.0",null,"GUI (Qt)","bitcoin-qt. Moved to Qt 6 in 30.0"],
+["bitcoin_cli","if","bitcoin-cli","0.9.0",null,"高","RPCクライアント機能をbitcoindから分離","https://bitcoin.org/en/release/v0.9.0",null,"bitcoin-cli","RPC client split out of bitcoind"],
+["rest","if","REST","0.10.0",null,"高","-rest で認証なしの公開データAPI","https://bitcoin.org/en/release/v0.10.0",null,"REST","-rest: unauthenticated API for public data"],
+["libconsensus","if","libconsensus","0.10.0","28.0","高","libbitcoinconsensus。27.0で非推奨、28.0で削除","https://bitcoincore.org/en/releases/28.0/",null,"libconsensus","libbitcoinconsensus. Deprecated in 27.0, removed in 28.0"],
+["zmq","if","ZMQ通知","0.12.0",null,"高","tx・ブロック到着のPUB通知","https://bitcoincore.org/en/releases/0.12.0",null,"ZMQ notifications","PUB notifications for new transactions and blocks"],
+["wallet","wal","ウォレット","0.1.0",null,"高","初期実装",null,null,"Wallet","Initial implementation"],
+["wallet_bdb","wal","BDB形式（legacy）","0.1.0","30.0","高","0.8.0以降BDBはwallet.dat専用。30.0でlegacyウォレット削除","https://bitcoincore.org/en/releases/30.0/",null,"BDB format (legacy)","From 0.8.0, BDB held only wallet.dat. Legacy wallets removed in 30.0"],
+["wallet_encrypt","wal","暗号化","0.4.0",null,"高","0.4.1/0.5.0でCVE-2011-4447を修正","https://bitcoin.org/en/release/v0.4.0",null,"Encryption","CVE-2011-4447 fixed in 0.4.1/0.5.0"],
+["bip70","wal","BIP70","0.9.0","0.20.0","高","0.19.0でGUIから無効化、0.20.0で完全削除","https://bitcoincore.org/en/releases/0.20.0/",null,"BIP70","Disabled in the GUI in 0.19.0, fully removed in 0.20.0"],
+["hd","wal","HD (BIP32)","0.13.0",null,"高","","https://bitcoincore.org/en/releases/0.13.0/",null,"HD (BIP32)",""],
+["multiwallet","wal","マルチウォレット","0.15.0",null,"高","0.17.0で実行中のロード・作成に対応","https://bitcoincore.org/en/releases/0.15.0/",null,"Multiwallet","Load and create wallets at runtime from 0.17.0"],
+["psbt","wal","PSBT","0.17.0",null,"高","BIP174。32.1でPSBTv2が既定に","https://bitcoincore.org/en/releases/0.17.0",null,"PSBT","BIP174. PSBTv2 became the default in 32.1"],
+["descriptor","wal","Descriptorウォレット","0.21.0",null,"高","SQLiteで保存","https://bitcoincore.org/en/releases/0.21.0",null,"Descriptor wallets","Stored in SQLite"],
+["ext_signer","wal","外部署名","22.0",null,"高","HWI経由でハードウェアウォレットを利用","https://bitcoincore.org/en/releases/22.0/",null,"External signer","Hardware wallets via HWI"],
+["cpu_miner","min","内蔵マイナー","0.1.0","0.13.0","高","setgenerate RPCも削除","https://bitcoin.org/en/release/v0.13.0",null,"Built-in miner","The setgenerate RPC was removed too"],
+["gbt","min","getblocktemplate","0.7.0",null,"高","BIP22。getmemorypoolを置換","https://bitcoin.org/en/release/v0.7.0",null,"getblocktemplate","BIP22. Replaced getmemorypool"],
+["ipc_mining","min","IPCマイニングIF","30.0",null,"高","実験的。Stratum v2などの外部ソフト向け","https://bitcoincore.org/en/releases/30.0/",null,"IPC mining interface","Experimental. For external software such as Stratum v2"],
+["mempool","mp","mempool","0.1.0",null,"中","初期実装（リリースノートなし。コードで確認予定）",null,null,"Mempool","Initial implementation (no release notes; to check in code)"],
+["mempool_limit","mp","上限・退避","0.12.0",null,"高","-maxmempool（既定300MB）","https://bitcoincore.org/en/releases/0.12.0",null,"Size limit & eviction","-maxmempool (default 300 MB)"],
+["rbf","mp","RBF","0.12.0",null,"高","opt-in（BIP125）。28.0でfull RBFが既定","https://bitcoincore.org/en/releases/0.12.0",null,"RBF","Opt-in (BIP125). Full RBF by default from 28.0"],
+["pkg_relay","mp","パッケージリレー（1p1c）","28.0",null,"高","","https://bitcoincore.org/en/releases/28.0/",null,"Package relay (1p1c)",""],
+["truc","mp","TRUC (v3)","28.0",null,"高","27.0ではテストネットのみ","https://bitcoincore.org/en/releases/28.0/",null,"TRUC (v3)","Test networks only in 27.0"],
+["cluster_mempool","mp","クラスタmempool","31.0",null,"中","報道ベース。リリースノート本文で要確認","https://bitcoincore.org/en/releases/31.0/",null,"Cluster mempool","From press reports; to verify in the release notes"],
+["validation","val","Tx/ブロック検証","0.1.0",null,"高","初期実装",null,null,"Tx/block validation","Initial implementation"],
+["checkpoints","val","チェックポイント","0.3.2",null,"高","「チェーンのロックイン」として導入","https://satoshi.nakamotoinstitute.org/posts/bitcointalk/232/",null,"Checkpoints","Introduced as a block chain “lock-in”"],
+["p2sh","val","P2SH","0.6.0",null,"高","BIP16（アドレスはBIP13）","https://bitcoin.org/en/release/v0.6.0",null,"P2SH","BIP16 (addresses: BIP13)"],
+["secp256k1","val","libsecp256k1検証","0.12.0",null,"高","署名は0.10.0から。OpenSSLは0.20.0で除去","https://bitcoincore.org/en/releases/0.12.0",null,"libsecp256k1 verify","Signing since 0.10.0. OpenSSL dropped in 0.20.0"],
+["csv","val","CSV","0.12.1",null,"高","BIP68/112/113。初のBIP9デプロイ","https://bitcoincore.org/en/releases/0.12.1",null,"CSV","BIP68/112/113. First BIP9 deployment"],
+["segwit","val","SegWit","0.13.1",null,"中","コードは0.13.0、有効化は0.13.1（0.13.1のノートは未確認）","https://bitcoincore.org/en/releases/0.13.0/",null,"SegWit","Code in 0.13.0, activation in 0.13.1 (0.13.1 notes not checked)"],
+["taproot","val","Taproot","0.21.1",null,"高","コードは0.21.0、有効化パラメータ（Speedy Trial）は0.21.1","https://bitcoincore.org/en/releases/0.21.1/",null,"Taproot","Code in 0.21.0, activation parameters (Speedy Trial) in 0.21.1"],
+["blockstore","cs","ブロック保存","0.1.0",null,"高","初期実装",null,null,"Block storage","Initial implementation"],
+["leveldb","cs","UTXO DB（LevelDB）","0.8.0",null,"高","UTXO・インデックスをBerkeley DBから移行","https://bitcoin.org/en/release/v0.8.0",null,"UTXO DB (LevelDB)","UTXO set and indexes moved off Berkeley DB"],
+["txindex","cs","txindex","0.8.0",null,"高","全tx索引がオプションに","https://bitcoin.org/en/release/v0.8.0",null,"txindex","Full transaction index made optional"],
+["pruning","cs","プルーニング","0.11.0",null,"高","0.12.0でウォレット併用可","https://bitcoincore.org/en/releases/0.11.0/",null,"Pruning","Works with the wallet from 0.12.0"],
+["filterindex","cs","ブロックフィルタindex","0.19.0.1",null,"高","BIP158。RPCのみ（P2P配信は0.21.0）","https://bitcoincore.org/en/releases/0.19.0.1/",null,"Block filter index","BIP158. RPC only (P2P serving from 0.21.0)"],
+["assumeutxo","cs","assumeutxo","26.0",null,"高","loadtxoutset（実験的）。mainnetパラメータは28.0","https://bitcoincore.org/en/releases/28.0/",null,"assumeutxo","loadtxoutset (experimental). Mainnet parameters in 28.0"],
+["p2p","p2p","P2Pネットワーク","0.1.0",null,"高","初期実装",null,null,"P2P network","Initial implementation"],
+["alert","p2p","アラートシステム","0.3.11","0.13.0","中","Satoshiの0.3.11告知に記載、Wikiは0.3.10とする（要確認）。0.12.1で無効化","https://bitcointalk.org/index.php?topic=941",null,"Alert system","Listed in Satoshi's 0.3.11 announcement; the wiki says 0.3.10 (to verify). Disabled in 0.12.1"],
+["tor","p2p","Tor","0.7.0",null,"高","hidden service対応。v3は0.21.0、v2廃止は22.0","https://bitcoin.org/en/release/v0.7.0",null,"Tor","Hidden service support. v3 in 0.21.0, v2 dropped in 22.0"],
+["bloom","p2p","BIP37ブルームフィルタ","0.8.0",null,"中","0.19.0で既定無効。導入版はノートで要確認",null,null,"BIP37 bloom filters","Off by default from 0.19.0. Introduction version to verify"],
+["headers_first","p2p","ヘッダーファースト","0.10.0",null,"高","並列ブロックダウンロード","https://bitcoin.org/en/release/v0.10.0",null,"Headers-first sync","Parallel block download"],
+["compact_blocks","p2p","Compact blocks","0.13.0",null,"高","BIP152","https://bitcoincore.org/en/releases/0.13.0/",null,"Compact blocks","BIP152"],
+["bip157","p2p","BIP157配信","0.21.0",null,"高","","https://bitcoincore.org/en/releases/0.21.0",null,"BIP157 serving",""],
+["i2p","p2p","I2P","22.0",null,"高","","https://bitcoincore.org/en/releases/22.0/",null,"I2P",""],
+["cjdns","p2p","CJDNS","23.0",null,"高","","https://bitcoincore.org/en/releases/23.0",null,"CJDNS",""],
+["bip324","p2p","BIP324","26.0",null,"高","実験的。27.0で既定有効","https://bitcoincore.org/en/releases/26.0/",null,"BIP324","Experimental. On by default from 27.0"],
+["private_broadcast","p2p","プライベートブロードキャスト","31.0",null,"中","Tor/I2P経由のtx送信。報道ベース","https://bitcoincore.org/en/releases/31.0/",null,"Private broadcast","Sends transactions over Tor/I2P. From press reports"],
+["sp","wal","Silent Payments","33.0",null,"—","BIP352。送信・受信の実装PR（#35301・#35302）を審査中。採用版は未定","https://github.com/bitcoin/bitcoin/pull/35302","開発中","Silent Payments","BIP352. Sending and receiving PRs (#35301, #35302) in review. No target release yet"],
+["bip54","val","BIP54（regtestのみ）","33.0",null,"—","Consensus Cleanup の検証ルールを実装するPR（#35793）を審査中。regtest限定で、mainnetの有効化は別の議論","https://github.com/bitcoin/bitcoin/pull/35793","開発中","BIP54 (regtest only)","PR implementing the Consensus Cleanup rules (#35793) in review. Regtest only; mainnet activation is a separate discussion"],
+["holepunch","p2p","TCPホールパンチング","33.0",null,"—","自宅ノード向け。仕様と実験的な実装の作業が再開した段階","https://bitcoinops.org/en/newsletters/2026/11/06/","議論中","TCP hole punching","For home nodes. Work on a spec and an experimental implementation has resumed"]
+].map(([id,g,n,a,r,cf,note,src,st,ne,notee])=>({id,g,nj:n,a,r,cf,nn:note,src,st,ne,notee}));
+const nm=c=>pick(c.nj,c.ne),nt=c=>pick(c.nn,c.notee),gn=g=>pick(g.n,g.ne);
+const R321="https://bitcoincore.org/en/releases/32.1/",OPT="https://bitcoinops.org/en/newsletters/2026/11/06/";
+const PCH=[
+["wallet","予定","removeprunedfunds RPC を削除（32.1で非推奨化）","Remove the removeprunedfunds RPC (deprecated in 32.1)",R321,"chg"],
+["rbf","予定","-walletrbf 起動オプションを削除（32.1で非推奨化）","Remove the -walletrbf startup option (deprecated in 32.1)",R321,"chg"],
+["i2p","予定","I2P の旧 ElGamal（type 0）暗号を v34 までに削除","Remove legacy ElGamal (type 0) I2P encryption by v34",R321,"chg"],
+["cjdns","議論中","CJDNS 対応の削除を検討中（未決定）","Removing CJDNS support is under consideration (no decision)",R321,"rm"],
+["gui_qt","マージ済み","GUI の PSBT 書き出しを v0 に戻す（#36539）","GUI PSBT export goes back to v0 (#36539)",OPT,"chg"],
+["blockstore","マージ済み","ブロック・undo の書き込み失敗後は索引と UTXO DB を更新しない（#35714）","Don't update the block index and UTXO DB after a failed block or undo write (#35714)",OPT,"chg"],
+["wallet","マージ済み","bitcoin-wallet dump の書き込みを検証し、不完全なファイルを消す（#35492）","bitcoin-wallet dump checks its writes and removes incomplete files (#35492)",OPT,"chg"],
+[null,"予定","Windows の MSVC ビルドを廃止（clang-cl 対応後）","Drop MSVC builds on Windows (once clang-cl is ready)",R321],
+[null,"開発中","testnet5（BIP95）。BIP54 のPRに依存","testnet5 (BIP95). Depends on the BIP54 PR","https://github.com/bitcoin/bitcoin/pull/35861"]].map(([c,st,tj,te,src,k])=>({c,st,tj,te,src,k}));
+const E=[
+["P2P → 検証","P2P → validation","0.1.0",null,"M260 381 L298 381","受信したtx・ブロック","Received transactions and blocks"],
+["検証 → mempool","Validation → mempool","0.1.0",null,"M480 300 L480 264","検証済みtx","Validated transactions"],
+["検証 → チェーン状態","Validation → chainstate","0.1.0",null,"M480 462 L480 498","接続したブロック","Connected blocks"],
+["mempool → P2P","Mempool → P2P","0.1.0",null,"M300 196 L262 196","txのリレー","Transaction relay"],
+["ウォレット → mempool","Wallet → mempool","0.1.0",null,"M700 196 L662 196","送信tx","Outgoing transactions"],
+["チェーン状態 → ウォレット","Chainstate → wallet","0.1.0",null,"M660 560 L678 560 L678 400 L698 400","残高・入金の反映","Balances and incoming payments"],
+["mempool → マイニング","Mempool → mining","0.1.0",null,"M660 240 L690 240 L690 546 L698 546","ブロックテンプレートの材料","Inputs for block templates"],
+["インターフェース → ノード","Interfaces → node","0.3.0",null,"M600 80 L600 128","JSON-RPC","JSON-RPC"],
+["検証 → ZMQ通知","Validation → ZMQ","0.12.0",null,"M660 330 L684 330 L684 106 L990 106 L990 69","tx・ブロック通知","Transaction and block notifications",1],
+["外部署名 → HWI","External signer → HWI","22.0",null,"M920 415 L958 415","HWI経由の署名","Signing via HWI"],
+["IPCマイニングIF → 外部ソフト","IPC mining → external software","30.0",null,"M920 585 L958 585","Stratum v2など","Stratum v2 and others"]];
+const X=[["HWI（外部）","HWI (external)","22.0",960,395],["外部マイニング","External miner","30.0",960,565]];
+const EV=[
+["0.3.10","validation","sec","ブロック74638の値オーバーフローを修正（CVE-2010-5139）","Fixed the value overflow in block 74638 (CVE-2010-5139)"],
+["0.4.1","wallet_encrypt","sec","ウォレット暗号化の不備を修正（CVE-2011-4447）","Fixed weak wallet encryption (CVE-2011-4447)"],
+["0.5.0","wallet_encrypt","sec","ウォレット暗号化の不備を修正（CVE-2011-4447）","Fixed weak wallet encryption (CVE-2011-4447)"],
+["0.16.3","validation","sec","CVE-2018-17144（このデータでは未確認）","CVE-2018-17144 (not verified in this data)"],
+["30.2","wallet_bdb","fix","ウォレット移行の失敗時にファイルが消えるおそれ（30.0/30.1のバグ）を修正","Fixed possible file deletion when wallet migration fails (bug in 30.0/30.1)"],
+["32.1","wallet","sec","walletnotify のコマンド実行脆弱性（24.0以降に存在）を修正","Fixed a walletnotify command execution flaw (present since 24.0)"]].map(([v,c,k,tj,te])=>({v,c,k,tj,te}));
+const et=e=>pick(e.tj,e.te);
+const DESC={
+gui_wx:["初期のデスクトップGUI。wxWidgets で作られ、送金・受け取り・採掘のオンオフを画面から操作できた。","The original desktop GUI, built with wxWidgets, for sending, receiving and switching mining on and off."],
+jsonrpc:["外部のプログラムからノードを操作するための API。HTTP 上の JSON-RPC で残高の照会や送金ができ、GUI なしで動く bitcoind と同時に登場した。","API for driving the node from other programs: JSON-RPC over HTTP for balances, sending and more. It arrived together with the headless bitcoind daemon."],
+gui_qt:["Qt で作り直した GUI（bitcoin-qt）。wx 版は保守する人がいなくなったため置き換えられ、現在まで使われている。","The GUI rebuilt with Qt (bitcoin-qt). It replaced the wx GUI, which had no one maintaining it, and is still in use."],
+bitcoin_cli:["RPC を呼ぶための専用コマンド。それまでは bitcoind 自身がクライアントを兼ねていたが、別の実行ファイルに分けた。","A dedicated command-line RPC client. bitcoind used to double as its own client; this split it into a separate program."],
+rest:["認証なしでブロック・トランザクション・UTXO などの公開データを読める HTTP API。読み取り専用で、エクスプローラや外部ツール向け。","Unauthenticated, read-only HTTP API for public data such as blocks, transactions and UTXOs, aimed at explorers and tools."],
+libconsensus:["スクリプト検証を他のソフトから呼べるようにしたライブラリ。ほとんど使われず保守の負担になったため廃止された。","Library that let other software call Bitcoin Core's script verification. It saw little use and was costly to maintain, so it was removed."],
+zmq:["新しいトランザクションやブロックが届いたとき、ZeroMQ で外部のアプリに即座に知らせる仕組み。RPC で何度も問い合わせずに済む。","Pushes new transactions and blocks to other applications over ZeroMQ, so they don't have to poll RPC."],
+wallet:["鍵の管理・残高の計算・送金を行う内蔵ウォレット。","The built-in wallet: key management, balance tracking and sending."],
+wallet_bdb:["ウォレットファイル（wallet.dat）を Berkeley DB で保存する古い形式。SQLite の descriptor ウォレットへの移行を経て削除された。","The old Berkeley DB storage for wallet.dat. Removed after wallets moved to SQLite descriptor wallets."],
+wallet_encrypt:["秘密鍵をパスフレーズで暗号化する機能。ウォレットファイルを盗まれても、すぐには送金に使えない。","Encrypts private keys with a passphrase, so a stolen wallet file can't be spent from directly."],
+bip70:["署名付きの支払い要求を受け渡す Payment Protocol。普及せず、セキュリティとプライバシーの問題もあったため削除された。","The Payment Protocol for signed payment requests. It saw little use and had security and privacy problems, so it was removed."],
+hd:["1つのシードからすべての鍵を決まった手順で導き出す方式。バックアップが一度で済むようになった。","Derives every key from one seed in a fixed way, so a single backup covers all future keys."],
+multiwallet:["1つのノードで複数のウォレットを同時に読み込み、使い分けられる機能。","Load and use several wallets in one node at the same time."],
+psbt:["署名途中のトランザクションを受け渡す標準形式。作成・署名・送信を別々の機器で行え、ハードウェアウォレットやマルチシグで使う。","A standard format for partially signed transactions, so creating, signing and broadcasting can happen on different devices, as with hardware wallets and multisig."],
+descriptor:["管理するスクリプトを「ディスクリプタ」で明示するウォレット形式。鍵単位ではなく、受け取り条件の単位で管理する。","A wallet that records the scripts it tracks as output descriptors, instead of as a loose pile of keys."],
+ext_signer:["HWI を通じてハードウェアウォレットに署名させる機能。秘密鍵をパソコンに置かずに送金できる。","Lets a hardware wallet sign through HWI, so private keys never sit on the computer."],
+cpu_miner:["CPU で採掘する内蔵マイナー。専用機（ASIC）の時代に意味がなくなり削除された。","The built-in CPU miner. Useless once ASICs arrived, so it was removed."],
+gbt:["マイナーやプールに、ブロックの雛形（どのトランザクションを入れるか等）を渡す RPC。外部のマイニングソフトが使う。","RPC that gives miners and pools a block template, including which transactions to put in it."],
+ipc_mining:["Stratum v2 などの外部マイニングソフトに、RPC より効率よくブロックの雛形を渡すプロセス間通信のインターフェース。","An inter-process interface that feeds block templates to external mining software such as Stratum v2, more efficiently than RPC."],
+mempool:["未承認のトランザクションを保持しておく場所。中継やブロック作成に使う。","Holds unconfirmed transactions for relay and block building."],
+mempool_limit:["mempool の大きさに上限を設け、あふれたら手数料の低いものから追い出す仕組み。メモリを使い尽くさせる攻撃を防ぐ。","Caps the mempool size and evicts the lowest-fee transactions when it is full, preventing memory exhaustion attacks."],
+rbf:["未承認のトランザクションを、手数料を上げた別のトランザクションで置き換えられるようにする仕組み。","Lets an unconfirmed transaction be replaced by one that pays a higher fee."],
+pkg_relay:["手数料が足りない親と、手数料を上乗せした子の2つ組をまとめて評価して中継する仕組み。子が親の手数料を肩代わりする方法（CPFP）が確実に効く。","Evaluates and relays a low-fee parent together with its fee-paying child, so child-pays-for-parent works reliably."],
+truc:["未承認の親子関係を制限したトランザクション（v3）。手数料の引き上げを妨害されにくく、Lightning などで使う。","Version 3 transactions with limited unconfirmed ancestry, so fee bumping is harder to block. Used by Lightning and others."],
+cluster_mempool:["関連するトランザクションの「クラスタ」単位で mempool を整理し、追い出し・ブロック作成・置き換えの判断を一貫させる設計。","Organises the mempool by clusters of related transactions, so eviction, block building and replacement decisions agree."],
+validation:["トランザクションとブロックがルールに合っているかを確かめる中核部分。","The core checks that transactions and blocks follow the rules."],
+checkpoints:["過去の特定のブロックのハッシュをコードに埋め込み、その地点より前の履歴を書き換える攻撃を防ぐ仕組み。","Hard-coded hashes of past blocks that stop attackers rewriting history before those points."],
+p2sh:["支払い条件（スクリプト）のハッシュ宛てに送れる仕組み。マルチシグなど複雑な条件でも短いアドレスで受け取れる。","Pay to the hash of a script, giving short addresses for multisig and other complex conditions."],
+secp256k1:["ビットコインの楕円曲線に特化した署名ライブラリ。OpenSSL より速く安全で、初回同期が大幅に速くなった。","A signature library specialised for Bitcoin's curve. Faster and safer than OpenSSL, it made initial sync much quicker."],
+csv:["相対タイムロック。出力が承認されてから一定の時間がたつまで使えない、という条件を書けるようにした。Lightning の土台になった。","Relative timelocks: an output can't be spent until some time after it confirms. A foundation for Lightning."],
+segwit:["署名データをトランザクション本体から分離するソフトフォーク。トランザクション ID が書き換えられる問題（展性）を解消し、実質的なブロック容量も増えた。","Soft fork that moves signatures out of the transaction body. It fixed malleability and raised effective block capacity."],
+taproot:["Schnorr 署名と Taproot を導入したソフトフォーク。複雑な支払い条件を安く、目立たずに使えるようになった。","Soft fork adding Schnorr signatures and Taproot, making complex spending conditions cheaper and less visible."],
+blockstore:["受け取ったブロックをディスクに保存する部分（blk*.dat）。","Stores received blocks on disk (blk*.dat files)."],
+leveldb:["UTXO（未使用の出力）の一覧とブロック索引を LevelDB で管理するようにした変更。ディスクの読み書きが速くなった。","Moved the UTXO set and block index to LevelDB, making disk access much faster."],
+txindex:["すべてのトランザクションを ID で引ける索引。ディスクを多く使うため、任意の設定になった。","An index for looking up any transaction by ID. Optional, because it takes extra disk space."],
+pruning:["検証が済んだ古いブロックを削除してディスク使用量を抑えるモード。検証自体は完全に行う。","Deletes old, already validated blocks to save disk space, while still validating everything."],
+filterindex:["ブロックごとに小さなフィルタ（BIP158）を作る索引。軽量ウォレットが、自分に関係するブロックだけを探せる。","Builds a small filter per block (BIP158), so light wallets can find the blocks that concern them."],
+assumeutxo:["UTXO のスナップショットから起動してすぐに使えるようにし、過去の検証は裏で続ける仕組み。","Start from a UTXO snapshot to be usable quickly, while the full history is validated in the background."],
+p2p:["他のノードとつながり、トランザクションとブロックをやり取りするネットワーク部分。","Connects to other nodes and exchanges transactions and blocks."],
+alert:["開発者の鍵で署名した警告を、ネットワーク全体に流す仕組み。中央集権的で DoS の危険もあり廃止された。","Broadcast warnings signed with a developer key. Centralised and a DoS risk, so it was retired."],
+tor:["Tor の匿名ネットワーク経由で接続し、hidden service として待ち受ける機能。ノードの IP アドレスを隠せる。","Connect over Tor and accept connections as a hidden service, hiding the node's IP address."],
+bloom:["軽量クライアントがフィルタを渡し、該当するトランザクションだけを受け取る仕組み。プライバシーと DoS の問題から既定で無効になった。","Light clients send a filter and receive only matching transactions. Off by default because of privacy and DoS problems."],
+headers_first:["先にブロックヘッダーだけを取得して確かめ、ブロック本体は複数のピアから並行して取り込む同期方式。","Fetch and check headers first, then download blocks from several peers in parallel."],
+compact_blocks:["相手がすでに持っているトランザクションを省いてブロックを伝える方式。伝わるのが速くなり、通信量も減る。","Relays blocks without the transactions the peer already has, cutting bandwidth and delay."],
+bip157:["BIP158 のフィルタを、P2P で軽量クライアントに配る機能。","Serves BIP158 filters to light clients over P2P."],
+i2p:["I2P の匿名ネットワーク経由で接続する機能。Tor に次ぐ2つ目の匿名ネットワーク。","Connect over the I2P anonymity network, a second option alongside Tor."],
+cjdns:["暗号化されたメッシュネットワーク CJDNS 経由で接続する機能。","Connect over CJDNS, an encrypted mesh network."],
+bip324:["ノード間の通信を暗号化する v2 トランスポート。盗聴・改ざん・通信内容の識別を難しくする。","The v2 transport, which encrypts traffic between nodes and makes eavesdropping, tampering and traffic identification harder."],
+private_broadcast:["自分のトランザクションを Tor/I2P 経由の使い捨ての接続で送り出し、発信元の IP を特定されにくくする機能。","Sends your own transactions over short-lived Tor/I2P connections, so the origin IP is harder to trace."],
+sp:["使い回せる固定アドレスで受け取っても、支払いごとに別の出力になる仕組み（BIP352）。アドレスの再利用によるプライバシーの問題を避けられる。","A static, reusable address where every payment still lands on a fresh output (BIP352), avoiding the privacy cost of address reuse."],
+bip54:["古くから残るコンセンサス上の弱点（タイムワープ攻撃、検証に極端に時間がかかるブロックなど）を塞ぐソフトフォーク案。","A soft fork proposal that closes long-standing consensus weaknesses such as the timewarp attack and very slow-to-validate blocks."],
+holepunch:["家庭用ルーターの内側にあるノード同士が、直接つながれるようにする手法。外から接続を受けられるノードを増やす狙い。","Lets nodes behind home routers connect to each other directly, to increase the number of reachable nodes."]};
+const EVD={
+"0.3.10|validation":["出力額の合計がオーバーフローし、約1,840億 BTC を生み出すトランザクションがブロックに入ってしまった。修正版はこれを無効とし、チェーンは正しい側に置き換わった。","An overflow let a transaction create about 184 billion BTC. The fix made it invalid and the chain was reorganised."],
+"0.4.1|wallet_encrypt":["ウォレットを暗号化しても、暗号化前の秘密鍵がファイル内に残る場合があった。","After encrypting a wallet, unencrypted copies of private keys could remain in the file."],
+"0.5.0|wallet_encrypt":["0.4.1 と同じ修正を Qt 版にも入れた。","The same fix as 0.4.1, shipped in the Qt release."],
+"0.16.3|validation":["同じ入力を二重に使うブロックでノードが停止し、一部の版では通貨の水増しも可能だった不具合。","A block spending the same input twice could crash nodes, and in some versions could inflate the supply."],
+"30.2|wallet_bdb":["名前のない legacy ウォレットの移行に失敗すると、ウォレットのディレクトリ全体が消えることがあった。","A failed migration of an unnamed legacy wallet could delete the whole wallets directory."],
+"32.1|wallet":["-walletnotify の %w 置き換えの扱いに問題があり、認証済みの RPC 利用者がコマンドを実行できるおそれがあった（Windows 以外）。","Handling of the %w placeholder in -walletnotify could let an authenticated RPC user run commands (non-Windows systems)."]};
+const ds=c=>{const d=DESC[c.id];return d?pick(d[0],d[1]):""};
+const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
+
+
+const key=v=>{let p=v.split(".").map(Number);if(p[0]===0)p=p.slice(1);while(p.length<4)p.push(0);return p};
+const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inR=(v,lo,hi)=>v&&cmp(lo,v)<0&&cmp(v,hi)<=0;
+const alive=(c,v)=>cmp(c.a,v)<=0&&(!c.r||cmp(v,c.r)<0);
+for(const g in G){let i=0;C.filter(c=>c.g===g).forEach(c=>{c.i=i++})}
+const slot=c=>{const g=G[c.g];if(g.row)return[g.cx+c.i*(g.cw+10),g.y+17,g.cw];const cw=(g.w-16-(g.cols-1)*8)/g.cols;return[g.x+8+(c.i%g.cols)*(cw+8),g.y+34+Math.floor(c.i/g.cols)*30,cw]};
+
+let cur=0,sel=null;
+const $=id=>document.getElementById(id);
+const dia=$("dia"),ticks=$("ticks"),baseSel=$("base"),lock=$("lock");
+const tickOf=s=>ticks.querySelector(`[data-s="${s}"]`);
+const first=s=>{const l=V.map((o,i)=>i).filter(i=>V[i].s===s);return l.find(i=>!V[i].tag)??l[0]};
+const mark=i=>{if(i<1||V[i].plan)return V[i]?.plan?"plan":"";const a=V[i-1].v,b=V[i].v;const ev=EV.filter(e=>inR(e.v,a,b));if(ev.some(e=>e.k==="sec"))return"sec";if(ev.length)return"fix";if(C.some(c=>inR(c.a,a,b)||(c.r&&inR(c.r,a,b))))return"new";return""};
+ticks.innerHTML=SER.map(s=>`<button class="tick mono${s==="33"?" plan":""}" role="tab" data-s="${s}">${s}${s==="33"?'<span class="tp"></span>':""}</button>`).reverse().join("");
+baseSel.innerHTML=V.map((o,i)=>o.plan?"":`<option value="${i}">v${o.v}</option>`).join("");
+
+function statics(){
+  document.documentElement.lang=lang;document.title=t("doc");
+  document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t)});
+  document.querySelectorAll("[data-ta]").forEach(el=>{for(const pr of el.dataset.ta.split(";")){const [a,k]=pr.split(":");el.setAttribute(a,t(k))}});
+  ticks.querySelectorAll(".tick").forEach(b=>{b.title=b.dataset.s==="33"?t("yearPlan"):t("tickYr",{y:YR[b.dataset.s]})});
+  ticks.querySelectorAll(".tp").forEach(x=>{x.textContent=t("sufPlan")});
+  const lb=$("langbtn");lb.textContent=t("langBtn");lb.lang=lang==="ja"?"en":"ja";
+}
+function baseIdx(){if(lock.checked&&!V[cur].plan)return +baseSel.value;return cur>0?cur-1:-1}
+function draw(){
+  const P=!!V[cur].plan,v=P?V[L].v:V[cur].v,bi=P?L:baseIdx(),b=bi>=0?V[bi].v:"0.0.0";
+  const lo=P?v:(cmp(b,v)<0?b:v),hi=P?v:(cmp(b,v)<0?v:b);
+  let s="";
+  for(const k in G){const g=G[k];s+=`<rect class="grp" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="10"/><text class="gname" x="${g.x+12}" y="${g.row?g.y+33:g.y+21}">${esc(gn(g))}</text>`}
+  for(const [nj,ne,a,r,d,mj,me,dash] of E){if(cmp(a,v)>0||(r&&cmp(v,r)>=0))continue;const nw=inR(a,lo,hi);s+=`<path class="edge${nw?" new":""}${dash?" dash":""}" d="${d}" marker-end="url(#ah${nw?"n":""})"><title>${esc(t("edgeT",{n:pick(nj,ne),m:pick(mj,me),a}))}</title></path>`}
+  for(const [nj,ne,a,x,y] of X){if(cmp(a,v)>0)continue;s+=`<g class="ext"><rect x="${x}" y="${y}" width="120" height="40" rx="6"/><text x="${x+60}" y="${y+25}" text-anchor="middle">${esc(pick(nj,ne))}</text></g>`}
+  let n=0;
+  const chip=(c,cls)=>{const [x,y,w]=slot(c);return `<g class="${cls}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(nm(c))}"><rect x="${x}" y="${y}" width="${w}" height="22" rx="5"/><text x="${x+w/2}" y="${y+15.5}" text-anchor="middle">${esc(nm(c))}</text></g>`};
+  for(const c of C){
+    const gone=c.r&&inR(c.r,lo,hi)&&cmp(c.a,lo)<=0;
+    if(!alive(c,hi)&&!gone)continue;
+    const live=alive(c,hi);if(live)n++;
+    const ev=EV.filter(e=>e.c===c.id&&inR(e.v,lo,hi));
+    let cls="chip";if(gone&&!live)cls+=" gone";else if(inR(c.a,lo,hi))cls+=" new";
+    if(live&&ev.some(e=>e.k==="sec"))cls+=" sec";else if(live&&ev.length)cls+=" fix";
+    if(P){const pc=PCH.filter(q=>q.c===c.id);if(pc.some(q=>q.k==="rm"))cls+=" prm";else if(pc.length)cls+=" pchg"}
+    if(sel===c.id)cls+=" sel";
+    s+=chip(c,cls);
+  }
+  if(P)for(const c of C.filter(c=>c.st))s+=chip(c,"chip plan"+(sel===c.id?" sel":""));
+  dia.innerHTML=`<title>${esc(t("svgT",{v}))}</title><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--mute)" stroke-width="1.6"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke-width="1.6" style="stroke:var(--newedge)"/></marker></defs>`+s;
+  $("ver").textContent="v"+V[cur].v;$("cnt").textContent=t("cnt",{n})+(P?t("cntPlan",{k:C.filter(c=>c.st).length}):"");
+  $("tagnote").innerHTML=P?`<span class="tag plan">${esc(t("tagPlan"))}</span>`:V[cur].tag?`<span class="tag">${esc(t("tagOnly"))}</span>`:"";
+  const s0=V[cur].s,si=SER.indexOf(s0);
+  ticks.querySelectorAll(".tick").forEach(tk=>{const on=tk.dataset.s===s0;tk.classList.toggle("on",on);tk.classList.toggle("base",lock.checked&&bi>=0&&V[bi].s===tk.dataset.s&&!on);tk.setAttribute("aria-selected",on)});
+  $("mlabel").textContent=P?t("minor"):t("minorOf",{s:s0});
+  $("minors").innerHTML=V.map((o,i)=>o.s!==s0?"":`<button class="mchip mono${i===cur?" on":""}${o.tag?" tagonly":""}${o.plan?" plan":""}" data-i="${i}" title="${esc(o.plan?t("tPlan"):o.tag?t("tagOnly"):o.nogit?t("noGit"):"")}">${o.v}${o.plan?esc(t("sufPlan")):""}${(k=>k?`<span class="dot d-${k}"></span>`:"")(mark(i))}</button>`).join("");
+  document.body.classList.toggle("planmode",P);
+  $("prev").disabled=si===SER.length-1;$("next").disabled=si===0;$("latest").hidden=cur===L;
+  $("year").textContent=P?t("yearPlan"):t("yearMaj",{s:s0,y:YR[s0]});
+  const on=tickOf(s0);if(on)on.scrollIntoView({block:"nearest",inline:"center"});
+  if(P)plog();else log(lo,hi,bi,v);
+  if(sel)detail(sel);
+  try{if(!P)history.replaceState(null,"","#v"+v.replace(/\./g,"-"))}catch(e){}
+}
+function plog(){
+  const cls={"マージ済み":"p-done","予定":"p-sch","開発中":"p-dev","議論中":"p-disc"};
+  const pre=id=>id?nm(C.find(c=>c.id===id))+(lang==="ja"?"：":": "):"";
+  const rows=[...C.filter(c=>c.st).map(c=>({st:c.st,t:t("pNew",{n:nm(c),t:ds(c)+" "+nt(c)}),src:c.src})),...PCH.map(q=>({st:q.st,t:pre(q.c)+pick(q.tj,q.te),src:q.src}))];
+  const ord=["マージ済み","予定","開発中","議論中"];rows.sort((a,b)=>ord.indexOf(a.st)-ord.indexOf(b.st));
+  $("logh").textContent=t("pH");
+  $("log").innerHTML=`<p class="sched">${esc(t("sched"))}</p><ul>${rows.map(r=>`<li class="prow"><b class="pst ${cls[r.st]}">${esc(stl(r.st))}</b><span>${esc(r.t)} <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(t("src"))}</a></span></li>`).join("")}</ul><p class="note">${esc(t("pNote"))}</p>`;
+}
+function log(lo,hi,bi,v){
+  const add=C.filter(c=>inR(c.a,lo,hi)),gone=C.filter(c=>c.r&&inR(c.r,lo,hi)),ev=EV.filter(e=>inR(e.v,lo,hi));
+  const cn=id=>nm(C.find(c=>c.id===id));
+  $("logh").textContent=bi<0?t("init",{v}):t("chg",{lo,hi});
+  const row=(k,lab,tx,ver,d)=>`<li><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">v${esc(ver)}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span></li>`;
+  let h="";
+  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c))).join("")}</ul>`;
+  else{
+    h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""))).join("")}</ul>`:"";
+    h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c)+(nt(c)?" "+nt(c):""))).join("")}</ul>`:"";
+    h+=ev.length?`<ul>${ev.map(e=>row(e.k,e.k==="sec"?t("rSec"):t("rFix"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e))).join("")}</ul>`:"";
+    if(!h)h=`<p class="empty">${esc(V[cur].tag?t("emTag"):t("emNone"))}</p>`;
+  }
+  $("log").innerHTML=h;
+}
+function detail(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  const ev=EV.filter(e=>e.c===id),pc=PCH.filter(q=>q.c===id);
+  const w=c.st?t("wUnrel",{st:stl(c.st)}):c.cf!=="高"?t("wConf",{c:lang==="ja"?c.cf:CF[c.cf]}):"";
+  $("detail").innerHTML=`<h2>${esc(nm(c))}</h2>${w?`<p class="warn">${esc(w)}</p>`:""}${ds(c)?`<p class="what">${esc(ds(c))}</p>`:""}<dl>
+  <dt>${esc(t("dGrp"))}</dt><dd>${esc(gn(G[c.g]))}</dd><dt>${esc(t("dIn"))}</dt><dd class="mono">${c.st?esc(t("tbd")):"v"+esc(c.a)}</dd><dt>${esc(t("dOut"))}</dt><dd class="mono">${c.r?"v"+esc(c.r):"—"}</dd>
+  <dt>${esc(t("dNote"))}</dt><dd>${esc(nt(c))||"—"}</dd><dt>id</dt><dd class="mono">${esc(c.id)}</dd>
+  <dt>${esc(t("dSrc"))}</dt><dd>${c.src?`<a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.src.replace(/^https?:\/\//,""))}</a>`:esc(t("noSrc"))}</dd>
+  <dt>${esc(t("dFix"))}</dt><dd>${ev.length?ev.map(e=>`<span class="mono">v${esc(e.v)}</span> ${esc(et(e))}${evd(e)?`<br><span class="ld">${esc(evd(e))}</span>`:""}`).join("<br>"):esc(t("noFix"))}</dd>${pc.length?`<dt>${esc(t("dPlan"))}</dt><dd>${pc.map(q=>esc(stl(q.st))+esc(lang==="ja"?"：":": ")+esc(pick(q.tj,q.te))).join("<br>")}</dd>`:""}</dl>`;
+}
+function go(i){cur=Math.max(0,Math.min(V.length-1,i));draw()}
+const goS=d=>{const si=SER.indexOf(V[cur].s)+d;if(si>=0&&si<SER.length)go(first(SER[si]))};
+ticks.addEventListener("click",e=>{const tk=e.target.closest(".tick");if(tk)go(first(tk.dataset.s))});
+$("minors").addEventListener("click",e=>{const tk=e.target.closest(".mchip");if(tk)go(+tk.dataset.i)});
+$("prev").onclick=()=>goS(1);$("next").onclick=()=>goS(-1);$("latest").onclick=()=>go(L);
+$("langbtn").onclick=()=>{lang=lang==="ja"?"en":"ja";try{localStorage.setItem("cbh-lang",lang)}catch(e){}statics();if(!sel)$("detail").innerHTML=`<h2>${esc(t("detH"))}</h2><p class="note" style="margin-top:0">${esc(t("detP"))}</p>`;draw()};
+lock.onchange=()=>{baseSel.disabled=!lock.checked;if(lock.checked)baseSel.value=Math.max(0,cur-1);draw()};
+baseSel.onchange=draw;
+dia.addEventListener("click",e=>{const g=e.target.closest(".chip");if(g){sel=g.dataset.id;draw()}});
+dia.addEventListener("keydown",e=>{const g=e.target.closest(".chip");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();sel=g.dataset.id;draw();const n=dia.querySelector(`[data-id="${sel}"]`);if(n)n.focus()}});
+document.addEventListener("keydown",e=>{if(e.target.closest("select,input"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"&&V[cur+1]?.s===V[cur].s){e.preventDefault();go(cur+1)}if(e.key==="ArrowDown"&&V[cur-1]?.s===V[cur].s){e.preventDefault();go(cur-1)}});
+const fromHash=()=>{const h=location.hash.replace(/^#v/,"").replace(/-/g,".");const i=V.findIndex(o=>o.v===h&&!o.plan);if(i>=0){cur=i;return true}return false};
+window.addEventListener("hashchange",()=>{if(fromHash())draw()});
+if(!fromHash())cur=L;
+statics();
+draw();
+}
+</script>
+</body>
