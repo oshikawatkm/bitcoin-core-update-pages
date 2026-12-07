@@ -160,7 +160,7 @@ button{font:inherit;color:inherit}
 .log ul{list-style:none;margin:0 0 16px;padding:0}
 .log li{padding:8px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;font-size:15px}
 .log li b{font-weight:500;font-size:13px;white-space:nowrap}
-.log .k-new{color:var(--newink)}.log .k-gone{color:var(--mute)}.log .k-fix{color:#b86200}.log .k-sec{color:var(--sec)}
+.log .k-new{color:var(--newink)}.log .k-gone{color:var(--mute)}.log .k-fix{color:#b86200}.log .k-sec{color:var(--sec)}.log .k-chg{color:var(--ink)}
 .log .empty{color:var(--mute);font-size:15px}
 .lt{display:block}
 .log li.pick{cursor:pointer;margin-inline:-8px;padding-inline:8px;border-radius:6px}
@@ -179,6 +179,26 @@ button{font:inherit;color:inherit}
 .rich h3{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin:12px 0 2px}
 .rich p{font-size:15px;line-height:1.65;margin:0;max-width:62ch}
 .rich .refs{font-size:13px;color:var(--ink);word-break:break-word}
+.disc{margin:16px 0 4px;border-top:1px solid var(--rule);padding-top:4px}
+.disc h3{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin:12px 0 6px}
+.dcard{margin:0 0 18px}
+.dtit{margin:0;font-weight:600;font-size:15px}
+.dsum{margin:4px 0 8px;font-size:14px;line-height:1.65;color:var(--ink);max-width:62ch}
+.disc summary{cursor:pointer;font-size:13px;color:var(--mute);margin:0 0 6px}
+.disc summary:hover{color:var(--ink)}
+.chat{display:flex;flex-direction:column;gap:10px;background:var(--panel);border-radius:12px;padding:12px 10px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg.me{flex-direction:row-reverse}
+.av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 12px/1 "IBM Plex Mono",monospace;text-transform:uppercase}
+.mb{max-width:82%;min-width:0}
+.mh{margin:0 4px 2px;font-size:12px;color:var(--mute)}
+.mh b{color:var(--ink);font-weight:600}
+.me .mh{text-align:right}
+.auth{font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:0 4px}
+.bub{margin:0;background:var(--chip);border:1px solid var(--rule);border-radius:4px 14px 14px 14px;padding:7px 11px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.me .bub{background:var(--new);color:var(--newink);border-color:transparent;border-radius:14px 4px 14px 14px}
+.sysm{align-self:center;margin:2px 0;font-size:12px;color:var(--mute);background:var(--chip);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+.dnote{margin:6px 0 0;font-size:12px;color:var(--mute)}
 .detail{border-top:2px solid var(--ink);padding-top:12px;align-self:start}
 .detail dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
 .detail dt{color:var(--mute)}
@@ -252,7 +272,7 @@ const T={
  pNew:["新しい箱「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
  pNote:["「マージ済み」は master に入った変更、「予定」はリリースノートで告知済み、「開発中」は審査中のPR、「議論中」は方針未定。33.0 に入るかは確定していません。","“Merged” is on master, “Planned” was announced in release notes, “In review” is an open PR, “Discussion” has no decision yet. None of these is confirmed for 33.0."],
  wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
- dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["やり取り（{n}件）","Thread ({n} messages)"],author:["作成者","author"],discNote:["発言は原文ではなく、要点をまとめたものです。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
  tbd:["未定（33.0 以降）","TBD (33.0 or later)"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
  sched:["機能凍結 2027-02-14・rc1 2027-03-08・リリース目標 2027-04-08（Issue #36695。本文の「2026年10月目標」は日付と食い違い）","Feature freeze 2027-02-14 · rc1 2027-03-08 · target release 2027-04-08 (issue #36695; its text says “early October 2026”, which contradicts the dates)"],
  langBtn:["English","日本語"]
@@ -477,6 +497,85 @@ bip54:{w:["タイムワープ攻撃、検証に極端に時間がかかるブロ
 holepunch:{w:["家庭のルーター（NAT）の内側にあるノードは外から接続を受けられず、待ち受けるノードの数が限られている。","Nodes behind home NAT routers can't accept inbound connections, limiting reachable nodes."],h:["両方のノードが同時に相手へ接続を試みることで NAT を通り抜け、直接の TCP 接続を作る。","Both nodes dial each other at the same moment to traverse NAT and form a direct TCP connection."],i:["外から接続できるノードが増えれば、ネットワークの分散性と分断への強さが上がる。仕様と実験的な実装の作業が再開した段階。","More reachable nodes improve decentralisation and resistance to partitioning. Spec and experimental implementation work has resumed."],r:"(no BIP yet)"}};
 
 const rsec=c=>{const r=RICH[c.id];if(!r)return"";const sec=(k,v)=>`<h3>${esc(t(k))}</h3><p>${esc(pick(v[0],v[1]))}</p>`;return`<div class="rich">${sec("rWhy",r.w)}${sec("rHow",r.h)}${sec("rImp",r.i)}<h3>${esc(t("rRef"))}</h3><p class="mono refs">${esc(r.r)}</p></div>`};
+/* discussions: summarised PR threads. m: [user, date, ja, en, sys?] */
+const DISC=[
+{c:"psbt",v:"32.1",pr:21283,a:"achow101",t:["PSBTv2（BIP370）を実装","Implement BIP 370 PSBTv2"],
+s:["2021年に出されたが、レビューする人が少なく、マージまで約5年かかった。その間に Core Lightning・Ledger・Coldcard・rust-bitcoin など外部の実装と突き合わせるテストが進んだ。32.1 で PSBT を作る RPC の既定が v2 になり、psbt_version 引数で v0 も選べる。","Opened in 2021, it took about five years to merge for lack of reviewers. Meanwhile it was cross-tested against Core Lightning, Ledger, Coldcard and rust-bitcoin. In 32.1, PSBT-creating RPCs default to v2, with a psbt_version argument to choose v0."],
+m:[["achow101","2021-02-23","BIP370 の新しいフィールドを実装し、v0 との互換を保ったまま PSBT の処理を v2 向けに作り直します。","This adds the new BIP 370 fields and restructures PSBT handling for v2 while staying compatible with v0."],
+["sanket1729","2021-05-11","BIP では件数のフィールドが CompactSize なのに、実装は固定長の整数になっています。","The BIP specifies CompactSize for the count field, but the code uses a fixed-width integer."],
+["instagibbs","2023-01-30","Core Lightning のテストスイートに対して動かしました。想定外の挙動はありませんでした。","Ran it against the Core Lightning test suite; nothing unexpected."],
+["tcharding","2024-09-18","自分たちの Rust の PSBTv2 実装と突き合わせたら、こちら側のバグが見つかりました。","Cross-checking against our Rust PSBTv2 implementation found bugs in our own code."],
+["whitslack","2025-01-17","Core Lightning が出力する PSBTv2 を Bitcoin Core が読めないので、マージしてほしいです。","Bitcoin Core can't parse the PSBTv2 that Core Lightning produces, so we'd like this merged."],
+["Sjors","2025-01-24","この PR は既定を v2 にしています。GUI の既定は v0 にして、いくつかの RPC に psbt_version のオプションを付けてはどうでしょう。","This makes v2 the default. How about keeping v0 as the GUI default and adding a psbt_version option to several RPCs?"],
+["darosior","2026-02-03","もう5年近く開いたままです。新しいレビュアーが加わるなら、自分もレビューします。","This has been open for nearly five years. If new reviewers join, I'll review too."],
+["davidgumberg","2026-03-06","シリアライズの検査をもっと小さくまとめる代替コミットを用意しました。","Here is a smaller alternative commit for the serialization checks."],
+["achow101","2026-03-18","その案に手を加えて取り込みました。","Adopted a modified version of that."],
+["theStack","2026-04-21","ACK（最初の ACK）。","ACK (first ACK)."],
+["achow101","2026-04-29","必須の locktime があっても、すべての sequence が final なら効きません。これは意図どおりで、sequence は利用者が決めます。","A required locktime with all-final sequences is intentionally allowed; choosing sequences is left to the user."],
+["nervana21","2026-05-01","機能テストを追加して re-ACK。","Added a functional test; re-ACK."],
+["","2026-05-05","sedited がマージ","Merged by sedited",1]]},
+{c:"wallet",v:"32.1",pr:36048,a:"l0rinc",ev:1,t:["通知コマンドのウォレット名を文字どおりに扱う","Keep wallet names literal in notification commands"],
+s:["24.0 の #25803 で入った不具合。悪用できるのはウォレットを作れる認証済みの RPC 利用者だけで、P2P のピアからはできない（Windows 以外）。責任ある開示で報告され、約2週間でマージ、32.1 に入った。リリースノートを書くかどうかで短い議論があった。","A bug introduced by #25803 in 24.0. Only an authenticated RPC user able to create wallets could exploit it, not P2P peers (non-Windows). Reported via responsible disclosure, merged in about two weeks and shipped in 32.1. There was a short debate over release notes."],
+m:[["l0rinc","2026-08-20","ReplaceAll() が std::regex_replace() を使っていたため、ウォレット名に $' を入れると -walletnotify のコマンドに文字列を差し込めます。文字どおりに置き換える動作に戻します。","ReplaceAll() used std::regex_replace(), so a wallet name containing $' could inject into the -walletnotify command. This restores literal replacement."],
+["achow101","2026-08-20","Concept ACK。","Concept ACK."],
+["jeanpablojp","2026-08-21","ReplaceAll の呼び出し箇所を確認し、退行を再現しました。tACK。","Checked the ReplaceAll call sites and reproduced the regression. tACK."],
+["achow101","2026-08-24","ループは std::string::replace で簡単に書けるのでは。","The loop could be simpler with std::string::replace."],
+["l0rinc","2026-08-26","置き換えで長さが変わる場合は、結果を組み立てる方式のほうが速いです（ベンチマークあり）。","Building the result is faster when replacements change length (benchmarks attached)."],
+["Sjors","2026-08-27","std::string::replace を使わない理由をコメントに書いてください。","Please add a comment on why std::string::replace isn't used."],
+["maflcko","2026-08-31","文字列が重なる場合のテストは安全ではありません（Valgrind で失敗）。後回しにしましょう。","A test with overlapping strings is unsafe (fails under Valgrind). Let's defer it."],
+["stickies-v","2026-08-31","ACK。リリースノートとバックポートを勧めます。","ACK. I'd suggest release notes and a backport."],
+["l0rinc","2026-08-31","リリースノートは不要だと思いますが、必要なら足します。","I don't think release notes are needed, but I'll add them if wanted."],
+["stickies-v","2026-08-31","この設定を使っている運用者が、影響を受けたか確認できるように、あったほうがいいです。","Operators with this setup should be told they may have been exposed."],
+["maflcko","2026-09-01","攻撃と修正を説明するリリースノートの文案です。","Here is release note wording describing the attack and the fix."],
+["","2026-09-02","sedited がマージ","Merged by sedited",1],
+["ryanofsky","2026-09-03","これで -walletnotify の問題は解決しています。長期的にはフックに環境変数で値を渡す方式がよいと思います。","This fully fixes -walletnotify. Long term, passing values to hooks via environment variables would be better."]]},
+{c:"rbf",v:"32.1",pr:34917,a:"rkrux",t:["bip125-replaceable と -walletrbf を非推奨に","Deprecate bip125-replaceable and -walletrbf"],
+s:["28.0 で full RBF が既定になり、BIP125 のシグナルは意味を失っていた。非推奨にすること自体はすぐ合意された。議論の中心は、ウォレットが既定でシグナルを付け続けるかどうか（指紋として目立たないためか、full RBF の方針か）。この点は別の PR #35405 に分けられた。","Full RBF became the default in 28.0, making BIP125 signalling meaningless. Deprecation itself was quickly agreed. The debate was whether wallets should keep signalling by default (to blend in against fingerprinting, or to follow the full-RBF direction); that was split into #35405."],
+m:[["rkrux","2026-03-25","#32661 の一部として、bip125-replaceable のキーと -walletrbf を非推奨にします。full RBF への流れに合わせます。","As part of #32661, this deprecates the bip125-replaceable key and -walletrbf, in line with full RBF."],
+["w0xlt","2026-03-25","-walletrbf を消すと、設定ファイルに残しているノードが起動しなくなります。隠しオプションとして残すべきです。","Removing -walletrbf would stop nodes whose config still sets it. Keep it as a hidden option."],
+["rkrux","2026-05-20","削除をやめて、#34911 と同じ非推奨化の手順に切り替えました。","Switched from removal to the usual deprecation cycle, as in #34911."],
+["polespinasa","2026-05-25","リリースノートに、v33.0 で削除予定と書きましょう。","The release note should say removal is planned for v33.0."],
+["0xB10C","2026-05-25","監視の用途でも、bip125-replaceable はもう気にしていません。","For monitoring, I no longer care about bip125-replaceable."],
+["achow101","2026-05-26","ACK。","ACK."],
+["","2026-05-26","achow101 がマージ","Merged by achow101",1],
+["maflcko","2026-05-26","既定で BIP125 のシグナルを付け続けるのは、full RBF の流れに逆行します。","Signalling BIP125 by default runs against the move to full RBF."],
+["polespinasa","2026-05-26","ウォレットの指紋で目立たないためと、古いノードとの互換のため、シグナルは残したいです。","I'd keep signalling, to blend in against wallet fingerprinting and for older nodes."],
+["rkrux","2026-05-26","既定の変更は、意図的にこの PR から外しています。","Changing the default was deliberately left out of this PR."],
+["maflcko","2026-05-27","シグナルが過半数になったのは最近のことです。プライバシーを重視するウォレットは外す側に寄せればいい。","Signalling only became the majority recently; privacy-minded wallets can converge on not signalling."],
+["rkrux","2026-05-28","既定を変える PR #35405 を出しました。","Opened #35405 to change the default."]]},
+{c:"txindex",v:"32.1",pr:35531,a:"andrewtoth",t:["txindex のキーをハッシュにし、位置を詰めてディスクを節約","Hash txindex keys and pack positions to save disk"],
+s:["txid 全体ではなく短いソルト付きハッシュをキーにして、索引を半分以下にした。議論の中心は、ダウングレードしたときの扱いと、ステイルブロック内のトランザクションを検索できなくなる破壊的変更。既存の索引は作り直さないと縮まない。","Using a short salted hash instead of the full txid as the key cut the index by more than half. The debate centred on downgrades and the breaking change that transactions in stale blocks can no longer be found. Existing indexes only shrink after a rebuild."],
+m:[["andrewtoth","2026-06-14","txid 全体（32バイト）をキーにせず、ソルト付き SipHash の5バイトの接頭辞にします。約66GBが26GBになります。","Replace the full 32-byte txid key with a 5-byte salted SipHash prefix. About 66 GB becomes 26 GB."],
+["sipa","2026-06-14","5バイトのソルト付きハッシュなら、読み込みの増加は1回あたり1.002倍未満です。節約する価値はありそうです。","With 5-byte salted hashes, read amplification stays under 1.002 per read. The saving looks worth it."],
+["mzumsande","2026-06-16","ダウングレードすると、新しい形式で索引した分を黙って見落とします。文書に書くか、coinstatsindex のような移行の仕組みを。","On downgrade, entries in the new format would be silently missed. Document it, or add an upgrade path like coinstatsindex."],
+["sipa","2026-06-19","ブロックの高さと位置を1つの整数にまとめれば、位置は長さの接頭辞なしの6バイトにできます。","Encode height and offset as one integer for a 6-byte position with no length prefix."],
+["Sjors","2026-06-24","master では通り、ここでは失敗するテストです。ステイルブロックのトランザクションが、ブロックハッシュなしでは見つかりません。","Here's a test that passes on master but fails here: stale-block transactions can't be found without a block hash."],
+["andrewtoth","2026-06-24","使う人が少なく結果も決まらないので、ステイルブロックの検索は残しません。破壊的変更としてリリースノートに書きます。","Stale-block lookup is rarely used and nondeterministic, so I won't keep it; it goes in the release notes as a breaking change."],
+["l0rinc","2026-07-17","詰め込んだ位置の符号化は複雑すぎます。3バイトずつの別フィールドにしませんか。","The packed encoding is too complex; how about separate 3-byte fields?"],
+["andrewtoth","2026-07-17","単純な3バイトの形式にします。上限は約1600万ブロックになります。","Going with the simpler 3-byte layout, which limits us to about 16 million blocks."],
+["ajtowns","2026-08","signet で試しました。索引は96MBから50MBになりました。ACK。","Tried it on signet: the index went from 96 MB to 50 MB. ACK."],
+["","2026-08","マージ","Merged",1]]},
+{c:"p2p",v:"32.1",pr:28463,a:"mzumsande",t:["block-relay-only 接続の受け入れ枠を増やす","Increase inbound capacity for block-relay-only connections"],
+s:["amitiuttarwar との共同作業で、約3年かかった。目的は、将来 block-relay-only の外向き接続を増やして分断に強くすること。懸念はメモリと帯域の増加で、ノード運用者の実測データを基に割合を調整した。32.1 で -maxconnections の既定が200になり、-inboundrelaypercent（既定50）が加わった。","Joint work with amitiuttarwar that took about three years. The goal is more block-relay-only outbound connections later, for partition resistance. Concerns were memory and bandwidth, and the ratio was tuned on node operators' measurements. 32.1 raised the -maxconnections default to 200 and added -inboundrelaypercent (default 50)."],
+m:[["mzumsande","2023-09-12","既定の最大接続数を125から200に上げ、受け入れ枠のうちトランザクションを中継するピアには50%までを割り当てます。block-relay-only の外向きを増やすための準備です。","Raise default max connections from 125 to 200, with up to 50% of inbound slots for tx-relaying peers, as groundwork for more block-relay-only outbounds."],
+["mzumsande","2023-09-28","amitiuttarwar と相談し、追い出しの判断を version メッセージの処理時に移しました。中継するかどうかが分かってから判断できます。","After talking with amitiuttarwar, eviction moves into version processing, once we know whether the peer wants tx relay."],
+["amitiuttarwar","2023-10-19","共同作者として ACK。ただし、増えるリソース使用量が妥当で安全だと調べがつくことが条件です。","Co-author ACK, conditional on research showing the added resource use is reasonable and safe."],
+["0xB10C","2023-11-14","パッチを当てたノードでは、full-relay の受け入れが113、block-relay が48でした。トランザクション中継の増加は約25%で、小さくはありません。","My patched node had 113 full-relay and 48 block-relay inbounds. The tx-relay increase is about 25%, not minor."],
+["mzumsande","2023-12-29","割合を60%から50%（95枠）に下げ、実際のトランザクション中継の受け入れ数に近づけました。","Lowered the share from 60% to 50% (95 slots) to match real-world tx-relay inbound counts."],
+["marcofleon","2026-03-05","分断への耐性を上げる一歩で、照合ベースの中継の下地にもなります。Concept ACK。","A step toward partition resistance and groundwork for reconciliation-based relay. Concept ACK."],
+["mzumsande","2026-05-21","Erlay とこの PR は、一度に1つずつ進めるべきだと思います。","Erlay and this PR should go one at a time."],
+["0xB10C","2026-06-23","6月のビルドを数週間動かしました。トランザクション中継の受け入れは94で頭打ち、block-relay-only は26〜63でした。","Ran a June build for weeks: tx-relay inbounds capped at 94, block-relay-only between 26 and 63."],
+["instagibbs","2026-07-24","メモリ使用量についての説明に納得しました。","The memory-usage argument is persuasive."],
+["achow101","2026-07-24","ACK。","ACK."],
+["","2026-07-24","achow101 がマージ","Merged by achow101",1]]}];
+const hue=u=>{let h=0;for(const ch of u)h=(h*31+ch.charCodeAt(0))%360;return h};
+const discHTML=c=>{const ds_=DISC.filter(d=>d.c===c.id);if(!ds_.length)return"";
+ return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${ds_.map(d=>{const u=`https://github.com/bitcoin/bitcoin/pull/${d.pr}`;
+ return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(d.v)}</span> <a href="${u}" target="_blank" rel="noopener">#${d.pr}</a> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p>
+ <details open><summary>${esc(t("discOpen",{n:d.m.filter(x=>!x[4]).length}))}</summary><div class="chat">${d.m.map(x=>{
+  if(x[4])return`<p class="sysm"><span class="mono">${esc(x[1])}</span> ${esc(pick(x[2],x[3]))}</p>`;
+  const me=x[0]===d.a;return`<div class="msg${me?" me":""}"><span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span><div class="mb"><p class="mh"><b>${esc(x[0])}</b>${me?` <span class="auth">${esc(t("author"))}</span>`:""} <span class="mono">${esc(x[1])}</span></p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`}).join("")}</div></details><p class="dnote">${esc(t("discNote"))} <a href="${u}" target="_blank" rel="noopener">${esc(t("discSrc"))}</a></p></div>`}).join("")}</div>`};
+
 const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
 
 
@@ -560,6 +659,8 @@ function log(lo,hi,bi,v){
   else{
     h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
     h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
+    const dl=DISC.filter(d=>!d.ev&&inR(d.v,lo,hi));
+    h+=dl.length?`<ul>${dl.map(d=>row("chg",t("rChg"),esc(cn(d.c))+esc(lang==="ja"?"：":": ")+esc(pick(d.t[0],d.t[1])),d.v,`#${d.pr} · `+t("dDisc"),d.c)).join("")}</ul>`:"";
     h+=ev.length?`<ul>${ev.map(e=>row(e.k,e.k==="sec"?t("rSec"):t("rFix"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e),e.c)).join("")}</ul>`:"";
     if(!h)h=`<p class="empty">${esc(V[cur].tag?t("emTag"):t("emNone"))}</p>`;
   }
@@ -569,7 +670,7 @@ function detail(id){
   const c=C.find(x=>x.id===id);if(!c)return;
   const ev=EV.filter(e=>e.c===id),pc=PCH.filter(q=>q.c===id);
   const w=c.st?t("wUnrel",{st:stl(c.st)}):c.cf!=="高"?t("wConf",{c:lang==="ja"?c.cf:CF[c.cf]}):"";
-  $("detail").innerHTML=`<h2>${esc(nm(c))}</h2>${w?`<p class="warn">${esc(w)}</p>`:""}${ds(c)?`<p class="what">${esc(ds(c))}</p>`:""}${rsec(c)}<dl>
+  $("detail").innerHTML=`<h2>${esc(nm(c))}</h2>${w?`<p class="warn">${esc(w)}</p>`:""}${ds(c)?`<p class="what">${esc(ds(c))}</p>`:""}${rsec(c)}${discHTML(c)}<dl>
   <dt>${esc(t("dGrp"))}</dt><dd>${esc(gn(G[c.g]))}</dd><dt>${esc(t("dIn"))}</dt><dd class="mono">${c.st?esc(t("tbd")):"v"+esc(c.a)}</dd><dt>${esc(t("dOut"))}</dt><dd class="mono">${c.r?"v"+esc(c.r):"—"}</dd>
   <dt>${esc(t("dNote"))}</dt><dd>${esc(nt(c))||"—"}</dd><dt>id</dt><dd class="mono">${esc(c.id)}</dd>
   <dt>${esc(t("dSrc"))}</dt><dd>${c.src?`<a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.src.replace(/^https?:\/\//,""))}</a>`:esc(t("noSrc"))}</dd>
