@@ -197,6 +197,7 @@ button{font:inherit;color:inherit}
 .rich .refs{font-size:13px;color:var(--ink);word-break:break-word}
 .disc{margin:16px 0 4px;border-top:1px solid var(--rule);padding-top:4px}
 .disc h3{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin:12px 0 6px}
+.dpast>summary{cursor:pointer;font-size:.85em;opacity:.8;margin:.4em 0}
 .dcard{margin:0 0 18px}
 .dtit{margin:0;font-weight:600;font-size:15px}
 .dsum{margin:4px 0 8px;font-size:14px;line-height:1.65;color:var(--ink);max-width:62ch}
@@ -293,7 +294,7 @@ const T={
  pNew:["新しい機能「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
  pNote:["「マージ済み」は master に入った変更、「予定」はリリースノートで告知済み、「開発中」は審査中のPR、「議論中」は方針未定。33.0 に入るかは確定していません。","“Merged” is on master, “Planned” was announced in release notes, “In review” is an open PR, “Discussion” has no decision yet. None of these is confirmed for 33.0."],
  wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
- dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["経緯の議論（{n}件）","How it was decided ({n} messages)"],author:["作成者","author"],proposer:["起点","started it"],bgOpen:["経緯：メーリングリストなどでの議論（{n}件）","Background: mailing list and other discussion ({n} messages)"],prOpen:["PR でのレビュー（{n}件）","PR review ({n} messages)"],bgSrc:["元の議論：","Original threads:"],starter:["スレッド主","started it"],discSrc2:["元のスレッドを読む","Read the original thread"],emptyT:["この版には記録している変更がないため選べません","No recorded changes in this release, so it can't be selected"],ghProf:["{u} の GitHub プロフィールを開く","Open {u}'s GitHub profile"],discNote:["発言は原文ではなく要約です。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正履歴","Fixes"],dPlan:["33.0 予定","Planned for 33.0"],dWhat:["説明","What it is"],rWhy:["背景","Why"],rHow:["仕組み","How it works"],rImp:["影響","Impact"],rRef:["関連 BIP・RPC・設定","Related BIPs, RPCs, options"],dDisc:["議論","Discussion"],discOpen:["経緯の議論（{n}件）","How it was decided ({n} messages)"],author:["作成者","author"],proposer:["起点","started it"],bgOpen:["経緯：メーリングリストなどでの議論（{n}件）","Background: mailing list and other discussion ({n} messages)"],prOpen:["PR でのレビュー（{n}件）","PR review ({n} messages)"],bgSrc:["元の議論：","Original threads:"],discPast:["この機能の過去の経緯（{n}件）","Earlier background for this feature ({n})"],starter:["スレッド主","started it"],discSrc2:["元のスレッドを読む","Read the original thread"],emptyT:["この版には記録している変更がないため選べません","No recorded changes in this release, so it can't be selected"],ghProf:["{u} の GitHub プロフィールを開く","Open {u}'s GitHub profile"],discNote:["発言は原文ではなく要約です。","Messages are summaries, not quotes."],discSrc:["PR で原文を読む","Read the PR"],rChg:["変更","Change"],
  tbd:["未定（33.0 以降）","TBD (33.0 or later)"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
  sched:["機能凍結 2027-02-14・rc1 2027-03-08・リリース目標 2027-04-08（Issue #36695。本文の「2026年10月目標」は日付と食い違い）","Feature freeze 2027-02-14 · rc1 2027-03-08 · target release 2027-04-08 (issue #36695; its text says “early October 2026”, which contradicts the dates)"],
  langBtn:["English","日本語"]
@@ -1320,11 +1321,14 @@ const msgHTML=(x,a,gh)=>{
   const sk=x[5],isgh=sk?(sk==="issue"||sk==="pr"):gh,me=x[0]===a,pu=isgh?`https://github.com/${encodeURIComponent(x[0])}`:null;
   const av=SATOSHI.has(x[0])?`<svg class="av avbtc" viewBox="0 0 64 64" aria-hidden="true">${BTCLOGO}</svg>`:`<span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span>`;
   return`<div class="msg${me?" me":""}">${pu?`<a class="avl" href="${pu}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${av}</a>`:av}<div class="mb"><p class="mh">${pu?`<a class="un" href="${pu}" target="_blank" rel="noopener" title="${esc(t("ghProf",{u:x[0]}))}">${esc(x[0])}</a>`:`<b>${esc(x[0])}</b>`}${me?` <span class="auth">${esc(t("proposer"))}</span>`:""} <span class="mono">${esc(x[1])}</span>${sk?` <span class="srct">${esc(SRC[sk]||sk)}</span>`:""}</p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`};
-const discHTML=c=>{const ds_=DISC.filter(d=>dIds(d).includes(c.id)).sort((x,y)=>cmp(dVs(x)[0],dVs(y)[0]));if(!ds_.length)return"";
- const cv=V[cur]&&V[cur].v;
- return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${ds_.map(d=>{const links=[[d.lab,d.url],...(d.bgl||[])];
- const op=ds_.length===1||dVs(d).includes(cv),nm_=d.m.filter(x=>!x[4]).length;
- return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(dVs(d).join(" / v"))}</span> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p><details${op?" open":""}><summary>${esc(t("discOpen",{n:nm_}))}</summary><div class="chat">${d.m.map(x=>msgHTML(x,d.a,false)).join("")}</div></details><p class="dnote">${esc(t("discNote"))} ${esc(t("bgSrc"))} ${links.map(([l,h])=>`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · ")}</p></div>`}).join("")}</div>`};
+const discCard=(d,op)=>{const links=[[d.lab,d.url],...(d.bgl||[])],nm_=d.m.filter(x=>!x[4]).length;
+ return`<div class="dcard"><p class="dtit"><span class="mono">v${esc(dVs(d).join(" / v"))}</span> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p><details${op?" open":""}><summary>${esc(t("discOpen",{n:nm_}))}</summary><div class="chat">${d.m.map(x=>msgHTML(x,d.a,false)).join("")}</div></details><p class="dnote">${esc(t("discNote"))} ${esc(t("bgSrc"))} ${links.map(([l,h])=>`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · ")}</p></div>`};
+const discHTML=c=>{const cv=V[cur]&&V[cur].v;if(!cv)return"";
+ const mine=DISC.filter(d=>dIds(d).includes(c.id));
+ const now=mine.filter(d=>dVs(d).includes(cv));
+ const past=mine.filter(d=>!dVs(d).includes(cv)&&[].concat(d.c).length===1&&dVs(d).some(v=>cmp(v,cv)<0)).sort((x,y)=>cmp(dVs(x)[0],dVs(y)[0]));
+ if(!now.length&&!past.length)return"";
+ return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${now.map(d=>discCard(d,true)).join("")}${past.length?`<details class="dpast"><summary>${esc(t("discPast",{n:past.length}))}</summary>${past.map(d=>discCard(d,false)).join("")}</details>`:""}</div>`};
 DISC.splice(0,DISC.length,...DISC.filter(d=>d.url));
 
 const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
